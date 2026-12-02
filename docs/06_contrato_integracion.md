@@ -1,0 +1,40 @@
+# Contratos de integración
+
+Las firmas y los tipos son los archivos Dart bajo `features/*/repositories/`, `features/*/models/` y `shared/models/`. El catálogo puede usar un fake de `ProductRepository` y `CategoryRepository` inyectado con Riverpod mientras se implementa Supabase.
+
+| Contrato | Métodos y resultados | Comportamiento |
+| --- | --- | --- |
+| AuthRepository | `watchUser()` → stream de `AuthUser?`; `signUp(email, password, fullName, university)` → `SignUpStatus`; `signIn(email, password)` → `AuthUser`; `signOut()`, `sendPasswordReset(email)`, `updatePassword(newPassword)` → `void` futuro. | Emitir la sesión inicial y sus cambios. `null` indica ausencia de sesión. Si se exige confirmación, `signUp` devuelve `confirmationRequired`. Completar cambio de contraseña con sesión de recuperación válida. |
+| ProfileRepository | `getCurrentProfile()` → `Profile?`; `saveCurrentProfile(fullName, university, avatarUrl?)` → `Profile`. | Requiere sesión. Leer devuelve `null` si falta el perfil; guardar crea o actualiza el perfil propio y un avatar nulo lo quita. |
+| CategoryRepository | `listActive()` → `List<Category>`; `getById(categoryId)` → `Category?`. | Orden por nombre ascendente y desempate por ID. El detalle puede consultar una categoría archivada por su ID. |
+| ProductRepository | `listAvailable(CatalogQuery)`, `listMine(offset, limit)` → `List<Product>`; `getById(productId)` → `Product?`; `create(draft)`, `update(productId, draft)`, `setStatus(productId, status)` → `Product`; `delete(productId)` → `void` futuro. | Sesión requerida. Crear devuelve un borrador `inactive`, luego se adjuntan fotos y se solicita `available`. Editar conserva imágenes y estado. El detalle devuelve `null` cuando la fila falta o está oculta por RLS. Mis publicaciones incluye los tres estados. |
+| ImageRepository | `upload(productId, bytes, fileName, contentType, sortOrder)` → `ProductImage`; `delete(productId, imageId)` → `void` futuro. | Requiere sesión y propiedad. Devuelve metadatos tras confirmación en servidor. Usa `Uint8List` y MIME como `image/jpeg`. |
+| FavoritesRepository | `watchByUser(userId)` → stream de `List<Favorite>`; `save(favorite)` y `remove(userId, productId)` → `void` futuro. | Emite lista inicial y cambios. `save` actualiza la instantánea conservando fecha del primer guardado. Eliminar un favorito ya ausente es válido. El ViewModel entrega el ID de la sesión actual y cambia de suscripción al cambiar de cuenta. |
+
+## Campos y convenciones
+
+- `AuthUser` tiene `id` y `email`. `Profile` usa `id`, `fullName`, `university`, `avatarUrl?`, `createdAt` y `updatedAt`. `Category` usa `id` entero, `name` e `isActive`.
+- `Product` usa `id`, `sellerId`, `data` de tipo `ProductDraft`, `status`, fechas de creación y actualización, e `images` ordenadas por `sortOrder`. El borrador tiene `categoryId`, `title`, `description`, `priceCentavos`, `condition`, `contactPhone` y `pickupLocation`. `ProductCondition.newItem` se serializa como `new`. Los estados se mapean por nombre.
+- `ProductImage` incluye `id`, `productId`, `cloudinaryPublicId`, `secureUrl`, `sortOrder` y `createdAt`. `Favorite` incluye `userId`, `productId`, `title`, `priceCentavos`, `imageUrl?` y `createdAt`. Fechas UTC, IDs UUID como texto salvo categoría y URLs de imagen HTTPS.
+- `CatalogQuery` usa búsqueda opcional por título o descripción, categoría, condición, precio mínimo/máximo inclusivos, orden y paginación. Aplicar `trim` y búsqueda sin distinguir mayúsculas. `offset` es cero o positivo y `limit` va de 1 a 100, con valores iniciales 0 y 20. Desempatar cada orden con el ID en sentido ascendente. La lista vacía indica que no hay más resultados. Una búsqueda nueva reinicia el desplazamiento.
+- `PickupLocation` entrega `latitude` y `longitude` como `double` en WGS84 y `name` como `String`. El selector retorna el objeto al confirmar o `null` al cancelar. El Integrante 2 construye el selector y el Integrante 1 lo invoca desde el formulario de publicación.
+- `RepositoryException` expone código y mensaje seguro en español. `validation` indica entrada inválida; `unauthenticated`, falta de sesión; `forbidden`, permiso denegado identificado; `notFound`, recurso ausente o inaccesible para una mutación; `conflict`, duplicado o estado incompatible; `network`, conectividad; `unavailable`, servicio o almacenamiento indisponible; `unexpected`, fallo desconocido. Evitar detalles internos al usuario. Los streams pueden emitir el mismo tipo de error. La View muestra progreso y puede ofrecer reintento ante red o servicio.
+
+## Rutas
+
+| Pantalla | Ruta | Acceso previsto en Tarea 2 |
+| --- | --- | --- |
+| Inicio | `/` | Inicial, abierta. |
+| Inicio de sesión | `/login` | Pública. |
+| Registro | `/register` | Pública. |
+| Recuperación | `/reset-password` | Solicitud pública; nueva contraseña con sesión de recuperación válida. |
+| Catálogo | `/catalog` | Ruta inicial; consulta con sesión. |
+| Detalles | `/products/:productId` | Con sesión y visibilidad del producto. |
+| Favoritos | `/favorites` | Ruta inicial; datos locales de la cuenta. |
+| Publicar | `/products/new` | Sesión y perfil. Registrar la ruta fija antes del parámetro de detalle. |
+| Editar publicación | `/products/:productId/edit` | Propietario. |
+| Mis publicaciones | `/my-products` | Sesión. |
+| Mapa | `/products/:productId/map` | Sesión y visibilidad. El selector se abre desde la vista de edición o alta y devuelve `PickupLocation?`. |
+| Perfil | `/profile` | Ruta inicial; datos protegidos con sesión. |
+
+El acceso previsto se conectará a GoRouter junto con Auth. El Integrante 2 mantiene el router y el tema después de la integración inicial. El Integrante 1 mantiene los modelos y contratos anteriores. [Propiedad de archivos](03_roles.md)
