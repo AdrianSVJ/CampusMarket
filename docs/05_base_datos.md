@@ -41,7 +41,7 @@ Se revocan los permisos de lectura/escritura a visitas anónimas. Probar en la T
 | `image_url` | TEXT nullable, HTTPS |
 | `created_at` | DateTime Drift, UTC |
 
-La clave primaria compuesta `(user_id, product_id)` hace idempotente guardar. La consulta por usuario ordena por fecha descendente, seguida del ID para desempatar. El repositorio conserva la fecha del primer guardado al refrescar la instantánea. Al cerrar sesión se deja de observar esa cuenta. La persistencia corresponde al dispositivo Android o al origen y perfil del navegador en Web. Eliminar datos del navegador elimina la base local y un modo de almacenamiento temporal puede impedir persistencia. El Integrante 2 probará dos usuarios y reabrirá desde el mismo origen.
+La clave primaria compuesta `(user_id, product_id)` hace idempotente guardar. La consulta por usuario ordena por fecha descendente, seguida del ID para desempatar. El repositorio conserva la fecha del primer guardado al refrescar la instantánea. Al cerrar sesión se deja de observar esa cuenta. La persistencia corresponde al dispositivo Android o al origen y perfil del navegador en Web. Eliminar datos del navegador elimina la base local y un modo de almacenamiento temporal puede impedir persistencia. Ayelen probará con dos usuarios y reabrirá desde el mismo origen.
 
 ### Preparación de Drift
 

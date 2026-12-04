@@ -1,23 +1,24 @@
-# Roles y archivos compartidos
+# Equipo y responsabilidades
 
-| Responsable | Nombre | Trabajo principal |
+| Integrante | GitHub | Responsabilidades |
 | --- | --- | --- |
-| Integrante 1 | [Nombre y apellido] | Proyecto, MVVM, dependencias, Supabase, Auth, RLS, perfil, CRUD de productos, formularios de publicación, Cloudinary, despliegue y pruebas de backend. |
-| Integrante 2 | [Nombre y apellido] | Diseño y responsive, tema, GoRouter, catálogo, búsquedas, filtros, detalles, Drift, favoritos, OSM, selector de punto, WhatsApp y pruebas de interfaz. |
-| Ambos | [Integrantes del equipo] | Documentación, integración, revisión de código, pruebas del recorrido completo y defensa. |
+| Jonathan Adrian Sanchez Velasco | [AdrianSVJ](https://github.com/AdrianSVJ) | Inicialización, MVVM, configuración, dependencias, contratos, Supabase Auth y PostgreSQL, RLS, perfil, CRUD de publicaciones, Cloudinary, Edge Functions, despliegue Android/Web y pruebas de backend. |
+| Ayelen Jadiye Cori Canaviri | [Jadiye132](https://github.com/Jadiye132) | UI/UX, sistema de diseño, GoRouter, responsive, catálogo, búsqueda y filtros, detalles, SQLite con Drift, favoritos, OpenStreetMap con Flutter Map, selector de punto de encuentro, WhatsApp y pruebas de interfaz. |
+| Ambos | | Integración, revisión de PR, pruebas funcionales, Trello, documentación, informe, video demostrativo y defensa técnica. |
 
-| Archivo o ruta compartida | Responsable de mantener |
+## Propiedad de archivos
+
+| Área | Responsable |
 | --- | --- |
-| `pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`, `.gitignore`, `main.dart`, `app/app.dart`, `config/`, `core/config/`, `android/`, metadatos de arranque en `web/` | Integrante 1. El Integrante 2 coordina con él las dependencias y los activos de SQLite Web. |
-| `app/router/app_router.dart`, `app/views/home_view.dart`, `core/theme/app_theme.dart`, `shared/widgets/section_scaffold.dart`, `test/widget_test.dart` | Integrante 2 después de integrar la base inicial. |
-| `shared/models/*.dart` y cada archivo `features/*/models/*.dart` y `features/*/repositories/*_repository.dart` entregado en Tarea 1 | Integrante 1. Avisa al Integrante 2 antes de cambiar firmas o campos. |
-| `supabase/migrations/`, `supabase/functions/`, adaptadores de Auth, perfil, productos y Cloudinary | Integrante 1. |
-| `core/database/`, activos Drift en `web/`, adaptador SQLite de favoritos, mapas, vistas y ViewModels del catálogo y los favoritos | Integrante 2. El Integrante 1 integra el selector en el formulario. |
-| `README.md`, `AGENTS.md`, `docs/` y pruebas de integración | Ambos. El dueño de la tarjeta registra su evidencia. |
+| `pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`, `.gitignore`, `config/`, `lib/main.dart`, `lib/app/app.dart`, `lib/core/config/`, `android/` y metadatos Web | Jonathan |
+| Router, tema, vista de inicio, widgets compartidos de navegación y pruebas de interfaz | Ayelen |
+| Modelos y contratos compartidos, `supabase/` y adaptadores de Auth, perfil, publicaciones y Cloudinary | Jonathan, en coordinación con Ayelen si cambian los contratos |
+| `lib/core/database/`, activos Drift en Web, adaptador de favoritos, catálogo y mapas | Ayelen. Jonathan integra el selector en el formulario. |
+| README, documentación pública y pruebas de integración | Ambos |
 
 ## Aportes para el informe final
 
 | Integrante | Responsabilidad | Tarjeta Trello | Commit o PR | Resultado verificable |
 | --- | --- | --- | --- | --- |
-| [Integrante 1] | [Área] | [Enlace] | [Enlace] | [Evidencia real] |
-| [Integrante 2] | [Área] | [Enlace] | [Enlace] | [Evidencia real] |
+| Jonathan | Inicialización | Pendiente de enlazar | [Commit inicial `cadb6c4`](https://github.com/AdrianSVJ/CampusMarket/commit/cadb6c49a343eb02862ea463cab49824a556588d) | Base Flutter Android/Web, rutas y contratos iniciales. |
+| Ayelen | Interfaz, catálogo e integración local | Pendiente de enlazar | Pendiente de registrar | Pendiente de registrar |
