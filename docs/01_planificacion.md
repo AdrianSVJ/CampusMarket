@@ -16,7 +16,7 @@ Los estudiantes que quieren vender o comprar artículos para sus estudios necesi
 | Tarea 2 | 7 de diciembre de 2026 | Flujo de usuario integrado con autenticación, persistencia, mapa, fotos y errores controlados. |
 | Entrega final | 9 de diciembre de 2026 | MVP demostrado, historial y evidencias reales, informe breve, video y entrega del equipo en Teams. |
 
-Las fechas son las indicadas para este proyecto. La consigna docente establece clases de seguimiento y una entrega formal única al cierre. El calendario diario se encuentra en [Plan Trello](08_plan_trello.md).
+Jonathan y Ayelen coordinan la integración y las pruebas según el [reparto de responsabilidades](03_roles.md). La consigna establece clases de seguimiento y una entrega formal única al cierre. El calendario diario está en el [plan de Trello](08_plan_trello.md).
 
 ## Riesgos y comprobaciones
 

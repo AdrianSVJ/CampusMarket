@@ -22,7 +22,7 @@ test/                     prueba de arranque y rutas
 
 La View dibuja y remite eventos al ViewModel. El ViewModel valida entradas, gestiona carga/éxito/error con Riverpod y llama al Repository. El Repository separa la interfaz del adaptador Supabase, Drift o Cloudinary. La raíz instala `ProviderScope`. Cuando haya adaptadores, los providers expondrán los contratos y permitirán sustituirlos con `overrides` en pruebas.
 
-Las cuatro rutas iniciales comparten una presentación mínima con Material 3. Se agregan `views/` y `viewmodels/` a cada funcionalidad al crear sus pantallas y su estado. El Integrante 2 continúa el tema, responsive y navegación.
+Las cuatro rutas iniciales comparten una presentación mínima con Material 3. Se agregan `views/` y `viewmodels/` a cada funcionalidad al crear sus pantallas y su estado. Ayelen continúa el tema, el diseño responsive y la navegación.
 
 El código compartido usa valores compatibles con Web. Las imágenes viajan como bytes obtenidos de `XFile`, y el modelo de mapa usa coordenadas primitivas. El adaptador del mapa convierte entre `PickupLocation` y `LatLng`.
 

@@ -48,14 +48,21 @@ app.*.map.json
 .widget_preview/
 
 # Configuración local, credenciales y firma
+/AGENTS.md
+/.local/
 .env*
 !.env.example
 /config/*.json
 !/config/*.example.json
+*.tmp
 **/key.properties
 *.jks
 *.keystore
+*.key
 *.pem
 *.p12
 /supabase/.branches/
 /supabase/.temp/
+/supabase/config.local.toml
+cloudinary.credentials.json
+cloudinary.local.json
