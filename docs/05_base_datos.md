@@ -2,7 +2,7 @@
 
 ## PostgreSQL en Supabase
 
-El esquema versionado está en [la migración inicial](../supabase/migrations/20261202000000_initial_schema.sql). Su aplicación y las pruebas contra una instancia Supabase corresponden a la Tarea 2.
+Las migraciones se aplican por fecha. La primera crea las tablas, índices, permisos y políticas. La segunda agrega ocho categorías, consentimiento de contacto y operaciones de catálogo, perfil y propiedad. [Esquema inicial](../supabase/migrations/20261202000000_initial_schema.sql) · [Migración del Bloque 1](../supabase/migrations/20261206000000_supabase_foundation.sql)
 
 | Entidad | Campos y restricciones | Relaciones e índices |
 | --- | --- | --- |
@@ -14,14 +14,14 @@ El esquema versionado está en [la migración inicial](../supabase/migrations/20
 - `price` usa `numeric(12,2)` y es positivo. La app valida un máximo de dos decimales antes de enviar el valor ya que PostgreSQL ajusta la escala al guardar. El rango del contrato es de 1 a 999999999999 centavos.
 - Coordenadas WGS84 en grados decimales y valores finitos. Latitud de −90 a 90 y longitud de −180 a 180. El vendedor confirma que el punto es público.
 - `condition` admite `new` y `used`. `status` admite `inactive`, `available` y `sold`. Crear devuelve un borrador inactivo. Publicar lo hace visible y marcar como vendido lo retira del catálogo.
-- Teléfono en formato internacional con prefijo `+` y solo dígitos, por ejemplo `+591XXXXXXXX` como máscara. El formulario informa que el número y el punto serán visibles a usuarios autenticados con acceso al producto.
+- El teléfono usa formato internacional. El alta exige `contact_phone_consent = true`. Las filas anteriores siguen accesibles al dueño y requieren su consentimiento para aparecer en el catálogo. El formulario debe informar que los compradores autenticados podrán ver el teléfono y el punto público.
 - Las fechas son `timestamptz`. El trigger actualiza `updated_at` en perfil y producto. Supabase Auth gestiona credenciales. PostgreSQL no guarda favoritos.
 
 ### Acceso previsto
 
 | Recurso | Cliente autenticado | Backend |
 | --- | --- | --- |
-| Perfiles | Lee, crea y actualiza el propio perfil. | Provisionamiento administrativo futuro si se requiere. |
+| Perfiles | Lee, crea y actualiza el propio perfil. La función `get_product_seller` devuelve nombre, universidad, avatar e ID a partir de un anuncio visible. | Supabase Auth conserva el correo y las credenciales. |
 | Categorías | Consulta categorías. El selector filtra activas y el detalle puede resolver una categoría archivada. | Carga datos iniciales y administra categorías. Al cambiar una categoría, el adaptador y el backend deberán exigir que la nueva esté activa. |
 | Productos | Lee disponibles y propios. Crea y edita los suyos con campos permitidos. `seller_id` procede de la sesión y el cliente no puede cambiarlo ni escribir `status` directamente. | Las operaciones de estado y borrado pasan por una operación autenticada que valida propiedad. La publicación comprueba que hay foto confirmada. |
 | Imágenes | Lee si tiene acceso al producto asociado. | Confirma y elimina tras verificar al dueño. Para quitar la última foto de un producto disponible, lo desactiva antes. |

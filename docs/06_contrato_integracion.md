@@ -1,6 +1,18 @@
 # Contratos de integración
 
-Las firmas y los tipos son los archivos Dart bajo `features/*/repositories/`, `features/*/models/` y `shared/models/`. El catálogo puede usar un fake de `ProductRepository` y `CategoryRepository` inyectado con Riverpod mientras se implementa Supabase.
+Las firmas y los tipos están en `features/*/repositories/`, `features/*/models/` y `shared/models/`. El catálogo de demostración conserva sus proveedores. Para la integración en línea, los ViewModels pueden importar [los proveedores Riverpod](../lib/core/config/repository_providers.dart).
+
+## Proveedores del Bloque 1
+
+| Proveedor | Uso |
+| --- | --- |
+| `authSessionRepositoryProvider` | `watchUser()` observa la sesión del SDK. El contrato completo `AuthRepository` añade las acciones de cuenta previstas para el Bloque 2. |
+| `profileRepositoryProvider` | Perfil propio y `getSellerForProduct(productId)`. Esta consulta devuelve `PublicSeller?` con ID, nombre, universidad y avatar del vendedor de un anuncio visible. |
+| `categoryRepositoryProvider` | Categorías activas para el filtro y consulta por ID para detalles históricos. |
+| `productRepositoryProvider` | Catálogo, detalle con fotos ordenadas, publicaciones del usuario y mutaciones autorizadas. |
+| `productImageReaderProvider` | `listForProduct(productId)` devuelve las fotos visibles en orden. El contrato completo `ImageRepository` añade carga y eliminación firmadas en el Bloque 3. |
+
+Las consultas en línea requieren sesión. Al integrar el catálogo, observar la sesión e invalidar las consultas al cambiar de cuenta. Un borrador nuevo requiere `contactPhoneConsent: true` tras la aceptación explícita del vendedor. El valor predeterminado es falso para los consumidores anteriores. Para publicar se necesita una foto confirmada. La eliminación de un anuncio con fotos devuelve `conflict` hasta que el backend complete su limpieza.
 
 | Contrato | Métodos y resultados | Comportamiento |
 | --- | --- | --- |

@@ -40,6 +40,7 @@ final class ProductDraft {
     required this.priceCentavos,
     required this.condition,
     required this.contactPhone,
+    this.contactPhoneConsent = false,
     required this.pickupLocation,
   });
 
@@ -49,5 +50,6 @@ final class ProductDraft {
   final int priceCentavos;
   final ProductCondition condition;
   final String contactPhone;
+  final bool contactPhoneConsent;
   final PickupLocation pickupLocation;
 }

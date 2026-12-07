@@ -2,9 +2,11 @@ import '../models/auth_user.dart';
 
 enum SignUpStatus { signedIn, confirmationRequired }
 
-abstract interface class AuthRepository {
+abstract interface class AuthSessionReader {
   Stream<AuthUser?> watchUser();
+}
 
+abstract interface class AuthRepository implements AuthSessionReader {
   Future<SignUpStatus> signUp({
     required String email,
     required String password,
