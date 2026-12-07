@@ -1,13 +1,26 @@
 # Pruebas del proyecto
 
-```powershell
+```bat
 flutter analyze
 flutter test
 ```
 
 ## Evidencia de la Tarea 1
 
-El 2 de diciembre de 2026 se resolvieron las dependencias, el análisis terminó sin incidencias y la prueba de widgets pasó. Esta prueba comprueba la navegación de Inicio a Catálogo, Favoritos y Perfil y el regreso desde cada pantalla. La compilación Web se generó con `flutter build web` y la pantalla inicial se verificó en Edge con la configuración regional `es-BO`. La ejecución de la aplicación en Android y la comprobación en Chrome quedaron pendientes. [Prueba automatizada](../test/widget_test.dart)
+El 2 de diciembre de 2026 se resolvieron las dependencias, el análisis terminó sin incidencias y pasó la prueba inicial de navegación entre Inicio, Catálogo, Favoritos y Perfil. Se generó la compilación Web y se verificó la pantalla inicial en Edge con `es-BO`.
+
+### Interfaz inicial · 6 de diciembre de 2026
+
+| Verificación | Resultado observado |
+| --- | --- |
+| `flutter pub get` | Dependencias resueltas con el archivo de bloqueo existente. |
+| `dart format` | Se formatearon los 16 archivos Dart de la entrega. |
+| `flutter analyze` | Sin incidencias. |
+| `flutter test` | Pasaron las tres pruebas de widgets. Cubren navegación, búsqueda y filtros combinados, estado vacío, detalle, mapa preliminar y un enlace a un producto ausente. Verifican el diseño a 320, 390, 768 y 1280 dp sin excepciones de layout. |
+| `flutter build web` | Compilación generada en `build/web`. |
+| Edge local, modo sin ventana | A 390 × 844 se comprobó el recorrido de Inicio al catálogo y el modal de filtros. A 1280 × 900 se aplicó el filtro lateral de condición y se abrió el detalle y el mapa preliminar con su URL. Las capturas del catálogo en ambos tamaños se revisaron sin desbordamientos visibles. |
+
+La ejecución en un dispositivo Android queda pendiente. [Pruebas de widgets](../test/widget_test.dart)
 
 ## Casos funcionales previstos
 

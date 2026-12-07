@@ -4,8 +4,8 @@ CampusMarket es una aplicación de compraventa universitaria para Android y Web.
 
 ## Funcionalidades
 
-- **Disponibles:** pantalla de inicio y navegación preliminar a Catálogo, Favoritos y Perfil.
-- **En desarrollo:** registro, acceso y perfil, gestión de publicaciones con fotos, búsqueda y filtros, puntos de encuentro en el mapa, favoritos locales y contacto por WhatsApp.
+- **Disponibles:** inicio y catálogo responsive con búsqueda, filtros y detalles con datos de demostración.
+- **En desarrollo:** cuentas, publicaciones con fotos, puntos de encuentro, favoritos locales y contacto por WhatsApp. Sus rutas ya cuentan con vistas preliminares.
 
 ## Tecnologías
 
@@ -22,7 +22,7 @@ Flutter y Dart con MVVM, Material 3, Riverpod y GoRouter. El diseño del MVP int
 
 Desde la raíz del repositorio:
 
-```powershell
+```bat
 flutter pub get
 flutter run -d edge
 ```
