@@ -17,9 +17,16 @@ flutter pub get
 
 Las pantallas iniciales arrancan sin cuenta de Supabase. Para un entorno que use Supabase, copia `config/defines.example.json` a `config/defines.local.json` y completa solo `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`. Añade `--dart-define-from-file=config/defines.local.json` al comando de ejecución o compilación. Las variables de Flutter Web son visibles desde el navegador.
 
-```powershell
-Copy-Item config/defines.example.json config/defines.local.json
+```bat
+copy config\defines.example.json config\defines.local.json
+notepad config\defines.local.json
 flutter run -d edge --dart-define-from-file=config/defines.local.json
+```
+
+Usa la URL HTTPS del proyecto y su clave `sb_publishable_…`. En una base nueva, aplica las dos [migraciones](../supabase/migrations/) en orden de fecha. Para comprobar la conexión con la Data API y el rechazo de lecturas anónimas, ejecuta la prueba con la configuración de ese proyecto. Las pantallas del catálogo siguen mostrando la demostración durante esta etapa.
+
+```bat
+flutter test test/supabase_repository_test.dart --dart-define-from-file=config/defines.local.json
 ```
 
 ## Android y Web
