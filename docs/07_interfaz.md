@@ -1,0 +1,37 @@
+# Interfaz inicial de CampusMarket
+
+## Tema y componentes
+
+El tema Material 3 usa índigo `#4F46E5` para las acciones principales, verde `#047857` como color secundario de mayor contraste y fondo `#F8FAFC`. Los colores de texto, superficies, bordes y estados proceden de `ColorScheme`. `AppSpace` y `AppLayout` concentran los espaciados y las medidas de composición. La marca CampusMarket combina dos colores en una misma línea tipográfica.
+
+Los widgets comunes incluyen botones, campos, búsqueda, carga, paneles de estado, confirmación y contenedores de página. El catálogo reutiliza las tarjetas de producto y las etiquetas de categoría y condición. El estado vacío del catálogo permite restablecer la búsqueda. Los paneles de error de carga ofrecen reintento.
+
+## Diseño responsive
+
+| Ancho disponible | Navegación y filtros |
+| --- | --- |
+| Menos de 960 dp | Barra inferior, categorías de acceso rápido y filtros en una hoja modal desplazable. |
+| Desde 960 dp | Navegación superior, filtros laterales y contenido centrado con ancho máximo de 1280 dp. La navegación inferior sigue disponible con escalado de texto alto. |
+
+La cuadrícula decide entre una y cuatro columnas según el espacio disponible para las tarjetas. Los controles táctiles mantienen espacio alrededor y la página se desplaza cuando el contenido supera la altura visible. Las restricciones de tamaño determinan el diseño en ambas plataformas.
+
+## Navegación
+
+| Pantalla | Ruta | Estado inicial |
+| --- | --- | --- |
+| Inicio | `/` | Accesos a catálogo, favoritos, publicación y mapa de ejemplo. |
+| Catálogo | `/catalog` | Búsqueda y filtros combinables con seis productos de demostración. |
+| Detalles | `/products/:productId` | Detalle de demostración y estado para enlaces a productos ausentes. |
+| Favoritos | `/favorites` | Vista preliminar del estado vacío. |
+| Publicar | `/products/new` | Vista preliminar. La ruta fija precede al detalle. |
+| Editar | `/products/:productId/edit` | Vista preliminar desde el detalle. |
+| Mis publicaciones | `/my-products` | Vista preliminar accesible desde Perfil. |
+| Mapa | `/products/:productId/map` | Vista preliminar con el nombre del punto de encuentro de ejemplo. |
+| Perfil | `/profile` | Vista preliminar con acceso a cuenta y publicaciones. |
+| Inicio de sesión | `/login` | Vista preliminar con enlaces a registro y recuperación. |
+| Registro | `/register` | Vista preliminar. |
+| Recuperación | `/reset-password` | Vista preliminar. |
+
+`AppRoute` asigna nombres estables e indica las rutas previstas para sesión. `createAppRouter` admite `redirect` y `refreshListenable` para conectar el estado de Auth en la integración. La consulta del catálogo y las reglas de perfil, recuperación y propiedad siguen las condiciones del contrato. El acceso a las vistas preliminares está abierto en esta etapa. [Contratos de integración](06_contrato_integracion.md)
+
+`CatalogViewModel` conserva la búsqueda, la categoría y la condición durante la navegación. Los providers solicitan los datos al repositorio de demostración, que usa `CatalogQuery`, `Product`, `Category` y `PickupLocation`. Los IDs, precios y ubicaciones son ejemplos identificados en pantalla. Las ilustraciones de las tarjetas representan categorías.

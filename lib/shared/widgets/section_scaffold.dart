@@ -1,32 +1,43 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_theme.dart';
+import 'market_feedback.dart';
+import 'market_layout.dart';
+
+/// Presentación común para las rutas que aún esperan su integración.
 class SectionScaffold extends StatelessWidget {
-  const SectionScaffold({required this.title, super.key});
+  const SectionScaffold({
+    required this.title,
+    required this.icon,
+    required this.message,
+    this.actions = const [],
+    super.key,
+  });
 
   final String title;
+  final IconData icon;
+  final String message;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title), automaticallyImplyLeading: false),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Sección en preparación'),
-            TextButton(
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/');
-                }
-              },
-              child: const Text('Volver al inicio'),
-            ),
-          ],
-        ),
+    return MarketPage(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.headlineMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpace.large),
+          MarketFeedback(
+            icon: icon,
+            title: 'Vista preliminar',
+            message: message,
+            actions: actions,
+          ),
+        ],
       ),
     );
   }
