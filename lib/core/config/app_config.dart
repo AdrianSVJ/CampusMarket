@@ -1,4 +1,9 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 abstract final class AppConfig {
+  static String get authRedirectUrl => kIsWeb
+      ? Uri.base.resolve('.').toString()
+      : 'com.campusmarket.campusmarket://auth-callback';
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabasePublishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',

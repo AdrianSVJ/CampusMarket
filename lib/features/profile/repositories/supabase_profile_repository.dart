@@ -19,11 +19,27 @@ final class SupabaseProfileRepository implements ProfileRepository {
 
   @override
   Future<Profile?> getCurrentProfile() => withSession(client, (id) async {
-    final row = await client
-        .from('profiles')
-        .select()
-        .eq('id', id)
-        .maybeSingle();
+    final profiles = client.from('profiles');
+    var row = await profiles.select().eq('id', id).maybeSingle();
+    if (row == null) {
+      final metadata = client.auth.currentUser?.userMetadata;
+      final name = metadata?['full_name'];
+      final university = metadata?['university'];
+      if (name is String &&
+          university is String &&
+          name.trim().length >= 2 &&
+          name.trim().length <= 100 &&
+          university.trim().length >= 2 &&
+          university.trim().length <= 120) {
+        // A concurrent first visit must not replace a profile already edited.
+        await profiles.upsert(
+          {'id': id, 'full_name': name.trim(), 'university': university.trim()},
+          onConflict: 'id',
+          ignoreDuplicates: true,
+        );
+        row = await profiles.select().eq('id', id).maybeSingle();
+      }
+    }
     return row == null ? null : _profile(row);
   });
 

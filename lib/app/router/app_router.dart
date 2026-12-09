@@ -1,6 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/config/repository_providers.dart';
+import '../../features/auth/viewmodels/account_view_model.dart';
+import '../../features/auth/views/auth_view.dart';
+import '../../features/profile/views/profile_view.dart';
 import '../../features/catalog/views/catalog_view.dart';
 import '../../features/catalog/views/product_detail_view.dart';
 import '../../shared/widgets/market_controls.dart';
@@ -9,7 +14,49 @@ import '../views/home_view.dart';
 import '../views/market_shell.dart';
 import 'app_routes.dart';
 
-final appRouter = createAppRouter();
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final online = ref.watch(configuredSupabaseProvider) != null;
+  final router = createAppRouter(
+    redirect: (context, state) async {
+      final route = AppRoute.values
+          .where((r) => r.name == state.topRoute?.name)
+          .firstOrNull;
+      final personal =
+          route == AppRoute.profile ||
+          route == AppRoute.myProducts ||
+          route == AppRoute.publish;
+      final protected =
+          personal ||
+          (online &&
+              (route?.requiresSession == true || route == AppRoute.catalog));
+      final session = ref.read(accountSessionProvider);
+      final user = session.isLoading
+          ? await ref
+                .read(accountSessionProvider.future)
+                .onError((_, _) => null)
+          : session.asData?.value;
+      if (user?.isPasswordRecovery == true) {
+        return route == AppRoute.resetPassword
+            ? null
+            : AppRoute.resetPassword.path;
+      }
+      if (user == null && protected) return AppRoute.login.path;
+      if (session.hasError && route == AppRoute.home) {
+        return AppRoute.login.path;
+      }
+      if (user != null &&
+          (route == AppRoute.login ||
+              route == AppRoute.register ||
+              route == AppRoute.resetPassword)) {
+        return AppRoute.profile.path;
+      }
+      return null;
+    },
+  );
+  ref.listen(accountSessionProvider, (_, _) => router.refresh());
+  ref.onDispose(router.dispose);
+  return router;
+});
 
 /// La integración de Auth puede suministrar la redirección y los cambios de sesión.
 GoRouter createAppRouter({
@@ -51,20 +98,10 @@ GoRouter createAppRouter({
               _link(context, 'Explorar catálogo', AppRoute.catalog),
             ],
           ),
-          _preview(
-            AppRoute.profile,
-            title: 'Perfil',
-            icon: Icons.person_outline,
-            message: 'Aquí podrás consultar tu cuenta y tus publicaciones.',
-            actions: (context) => [
-              _link(context, 'Iniciar sesión', AppRoute.login),
-              _link(
-                context,
-                'Mis publicaciones',
-                AppRoute.myProducts,
-                outlined: true,
-              ),
-            ],
+          GoRoute(
+            path: AppRoute.profile.path,
+            name: AppRoute.profile.name,
+            builder: (_, _) => const ProfileView(),
           ),
           _preview(
             AppRoute.publish,
@@ -107,40 +144,16 @@ GoRouter createAppRouter({
               _link(context, 'Publicar producto', AppRoute.publish),
             ],
           ),
-          _preview(
-            AppRoute.login,
-            title: 'Inicio de sesión',
-            icon: Icons.login,
-            message: 'El acceso estará disponible al integrar las cuentas.',
-            actions: (context) => [
-              _link(context, 'Crear cuenta', AppRoute.register),
-              _link(
-                context,
-                'Recuperar contraseña',
-                AppRoute.resetPassword,
-                outlined: true,
-              ),
-            ],
-          ),
-          _preview(
-            AppRoute.register,
-            title: 'Registro',
-            icon: Icons.person_add_outlined,
-            message: 'El registro estará disponible al integrar las cuentas.',
-            actions: (context) => [
-              _link(context, 'Ir al inicio de sesión', AppRoute.login),
-            ],
-          ),
-          _preview(
-            AppRoute.resetPassword,
-            title: 'Recuperación de contraseña',
-            icon: Icons.lock_reset,
-            message:
-                'La recuperación estará disponible al integrar las cuentas.',
-            actions: (context) => [
-              _link(context, 'Ir al inicio de sesión', AppRoute.login),
-            ],
-          ),
+          for (final (route, page) in const [
+            (AppRoute.login, AccountPage.login),
+            (AppRoute.register, AccountPage.register),
+            (AppRoute.resetPassword, AccountPage.recovery),
+          ])
+            GoRoute(
+              path: route.path,
+              name: route.name,
+              builder: (_, _) => AuthView(page, key: ValueKey(page)),
+            ),
         ],
       ),
     ],

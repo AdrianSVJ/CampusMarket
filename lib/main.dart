@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'core/config/app_config.dart';
+import 'core/config/repository_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,5 +14,15 @@ Future<void> main() async {
       publishableKey: AppConfig.supabasePublishableKey,
     );
   }
-  runApp(const ProviderScope(child: CampusMarketApp()));
+  runApp(
+    ProviderScope(
+      overrides: [
+        if (AppConfig.hasSupabase)
+          configuredSupabaseProvider.overrideWithValue(
+            Supabase.instance.client,
+          ),
+      ],
+      child: const CampusMarketApp(),
+    ),
+  );
 }

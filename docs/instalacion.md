@@ -19,12 +19,12 @@ flutter pub get
 Las pantallas iniciales arrancan sin cuenta de Supabase. Para un entorno que use Supabase, copia `config/defines.example.json` a `config/defines.local.json` y completa solo `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`. Añade `--dart-define-from-file=config/defines.local.json` al comando de ejecución o compilación. Las variables de Flutter Web son visibles desde el navegador.
 
 ```bat
-copy config\defines.example.json config\defines.local.json
+if not exist config\defines.local.json copy config\defines.example.json config\defines.local.json
 notepad config\defines.local.json
-flutter run -d edge --dart-define-from-file=config/defines.local.json
+flutter run -d edge --web-port=7357 --dart-define-from-file=config/defines.local.json
 ```
 
-Usa la URL HTTPS del proyecto y su clave `sb_publishable_…`. En una base nueva, aplica las dos [migraciones](../supabase/migrations/) en orden de fecha. Para comprobar la conexión con la Data API y el rechazo de lecturas anónimas, ejecuta la prueba con la configuración de ese proyecto. Las pantallas del catálogo siguen mostrando la demostración durante esta etapa.
+Usa la URL HTTPS del proyecto y su clave `sb_publishable_…`. En una base nueva, aplica las dos [migraciones](../supabase/migrations/) en orden de fecha. Para confirmar cuentas y recuperar contraseñas, habilita el proveedor de correo y autoriza las URL de retorno de las plataformas que uses: `http://localhost:7357/`, `com.campusmarket.campusmarket://auth-callback` y la URL base HTTPS de tu despliegue Web. Abre el enlace desde el navegador o la instalación que inició la solicitud. El siguiente comando verifica el rechazo de credenciales inválidas y de lecturas anónimas con la configuración del proyecto.
 
 ```bat
 flutter test test/supabase_repository_test.dart --dart-define-from-file=config/defines.local.json

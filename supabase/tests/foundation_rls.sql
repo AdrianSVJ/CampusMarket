@@ -15,8 +15,13 @@ end $$;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', current_setting('campus_test.seller'), true);
-select id from public.save_my_profile('Vendedor QA', 'Universidad QA', null);
+-- First authenticated visit provisions the profile. A concurrent retry with
+-- registration metadata must preserve the name edited by its owner.
+insert into public.profiles (id, full_name, university)
+values (auth.uid(), 'Vendedor QA', 'Universidad QA') on conflict (id) do nothing;
 select id from public.save_my_profile('Vendedor de prueba', 'Universidad QA', null);
+insert into public.profiles (id, full_name, university)
+values (auth.uid(), 'Vendedor QA', 'Universidad QA') on conflict (id) do nothing;
 do $$
 declare
   category integer := (select id from public.categories where name = 'Libros');
