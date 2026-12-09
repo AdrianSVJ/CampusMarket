@@ -1,0 +1,23 @@
+CREATE TABLE favorites (
+  user_id TEXT NOT NULL,
+  product_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  price INTEGER NOT NULL CHECK (price BETWEEN 1 AND 999999999999),
+  image_url TEXT,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, product_id)
+);
+
+favoritesByUser:
+SELECT * FROM favorites
+WHERE user_id = :userId
+ORDER BY created_at DESC, product_id ASC;
+
+saveFavorite:
+INSERT INTO favorites (user_id, product_id, title, price, image_url, created_at)
+VALUES (:userId, :productId, :title, :price, :imageUrl, :createdAt)
+ON CONFLICT (user_id, product_id) DO UPDATE SET
+  title = excluded.title, price = excluded.price, image_url = excluded.image_url;
+
+removeFavorite:
+DELETE FROM favorites WHERE user_id = :userId AND product_id = :productId;

@@ -39,17 +39,13 @@ Se revocan los permisos de lectura/escritura a visitas anónimas. Probar en la T
 | `title` | TEXT |
 | `price` | INTEGER, centavos de boliviano, mayor que cero |
 | `image_url` | TEXT nullable, HTTPS |
-| `created_at` | DateTime Drift, UTC |
+| `created_at` | INTEGER, microsegundos desde la época Unix. Dart recupera la fecha en UTC. |
 
-La clave primaria compuesta `(user_id, product_id)` hace idempotente guardar. La consulta por usuario ordena por fecha descendente, seguida del ID para desempatar. El repositorio conserva la fecha del primer guardado al refrescar la instantánea. Al cerrar sesión se deja de observar esa cuenta. La persistencia corresponde al dispositivo Android o al origen y perfil del navegador en Web. Eliminar datos del navegador elimina la base local y un modo de almacenamiento temporal puede impedir persistencia. Ayelen probará con dos usuarios y reabrirá desde el mismo origen.
+El esquema de versión 1 define la clave primaria compuesta `(user_id, product_id)`. Guardar de nuevo actualiza título, precio e imagen con una sola sentencia y conserva la fecha del primer guardado. La consulta observable ordena por fecha descendente y por ID de producto ascendente en caso de empate. Eliminar una fila ausente es válido. [Esquema y consultas](../lib/core/database/favorites.drift)
 
-### Preparación de Drift
+Riverpod obtiene la cuenta del lector de sesión compartido. `favoritesProvider` expone la lista observable y `favoritesViewModelProvider` ofrece `save(product)` y `remove(productId)`. Cambiar de cuenta cambia la consulta. Cerrar sesión deja la lista vacía y conserva las filas para el próximo inicio de esa cuenta. La pantalla de favoritos se conectará en el bloque de interfaz. [ViewModel y proveedores](../lib/features/favorites/viewmodels/favorites_view_model.dart)
 
-La resolución de esta base usa Drift 2.35.4, `drift_flutter` 0.3.1 y `sqlite3` 3.9.2. En Android, el adaptador usará `driftDatabase` con SQLite nativo y archivo en el directorio de documentos de la aplicación. SQLite 3.x usa assets nativos. En Web el navegador necesita los archivos de SQLite/worker aunque Flutter compile la app a JavaScript. [Plataformas de Drift](https://drift.simonbinder.eu/platforms/)
-
-1. Para la Tarea 2, obtener `sqlite3.wasm` y `drift_worker.js` compatibles de la release de Drift 2.35.4 y guardarlos en `web/`. Si cambia la versión, consultar `pubspec.lock` y cambiar ambos en la misma integración. [Release de Drift 2.35.4](https://github.com/simolus3/drift/releases/tag/drift-2.35.4)
-2. Pasar `DriftWebOptions(sqlite3Wasm: Uri.parse('sqlite3.wasm'), driftWorker: Uri.parse('drift_worker.js'))` a `driftDatabase`. Generar código después de definir la base con `dart run build_runner build`.
-3. Servir `.wasm` como `application/wasm`. OPFS puede requerir `Cross-Origin-Opener-Policy: same-origin` y `Cross-Origin-Embedder-Policy: require-corp` o `credentialless`. Validar que esos encabezados permiten las integraciones de Auth, OSM y Cloudinary antes de activarlos. Comprobar almacenamiento persistente en el navegador y el fallback de IndexedDB. [Guía Web de Drift](https://drift.simonbinder.eu/platforms/web/)
+En Android, Drift abre `campus_market_favorites.sqlite` en los documentos privados de la aplicación. En Web, los datos pertenecen al origen y perfil del navegador. Borrar los datos del sitio o de la aplicación elimina los favoritos. Cada dispositivo mantiene su propia lista. [Instalación y despliegue de Drift Web](instalacion.md#drift-en-el-despliegue-web)
 
 ## Carga firmada en Cloudinary
 
