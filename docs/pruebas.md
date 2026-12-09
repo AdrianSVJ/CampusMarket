@@ -22,6 +22,23 @@ El 2 de diciembre de 2026 se resolvieron las dependencias, el análisis terminó
 
 La ejecución en un dispositivo Android queda pendiente. [Pruebas de widgets](../test/widget_test.dart)
 
+## Favoritos locales
+
+La suite usa SQLite real con cuentas y publicaciones de prueba. Cubre inserción y emisión de cambios, actualización concurrente sin duplicados, fecha del primer guardado, orden, eliminación repetida, separación por cuenta y reapertura de un archivo. El ViewModel se prueba con un lector de sesión controlado que cambia de cuenta y cierra sesión. [Repositorio](../test/favorites_repository_test.dart) · [ViewModel](../test/favorites_view_model_test.dart)
+
+El punto de entrada de prueba usa la misma conexión de producción que abrirá la interfaz. En un emulador de prueba o perfil de navegador normal, ejecútalo y espera el mensaje de guardado. En Web, recarga la página en la misma pestaña. En Android, cierra la aplicación por completo y vuelve a abrirla desde su icono. La segunda ejecución comprueba el producto, título, precio y fecha, y elimina la fila de prueba. [Prueba de reinicio](../test/platform/favorites_restart_probe.dart)
+
+```bat
+flutter run -d edge --web-port 7357 -t test/platform/favorites_restart_probe.dart
+flutter run -d ID_ANDROID -t test/platform/favorites_restart_probe.dart
+```
+
+El 7 de diciembre de 2026, en Edge 158, el worker y el módulo WebAssembly cargaron desde el mismo origen local. Sin encabezados de aislamiento se observó `campus_market_favorites` en IndexedDB. Con COOP `same-origin` y COEP `require-corp` se observó `drift_db` en OPFS. En ambos casos, la segunda ejecución recuperó la fila después de recargar sin caché. Se utilizó una publicación de prueba y acceso directo al repositorio local.
+
+En el emulador Android Pixel 10 x86_64 se instaló el APK de prueba y se guardó el favorito. Después de detener el proceso con `am force-stop`, el archivo privado `app_flutter/campus_market_favorites.sqlite` ocupaba 12 288 bytes. Al abrir la aplicación de nuevo, otro proceso recuperó la misma instantánea y la eliminó.
+
+Se formatearon los siete archivos Dart del bloque. `flutter analyze` terminó sin incidencias y `flutter test` registró diez pruebas aprobadas y una de Supabase omitida por falta de configuración local. `flutter build web` generó la aplicación con los mismos SHA-256 del worker y el módulo SQLite que la release de Drift.
+
 ## Casos funcionales previstos
 
 | Caso | Pasos | Resultado esperado | Estado |
