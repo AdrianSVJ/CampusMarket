@@ -18,6 +18,40 @@ String requireUserId(SupabaseClient client) {
 
 RepositoryException repositoryError(Object error) {
   if (error is RepositoryException) return error;
+  if (error is AuthException &&
+      error is! AuthRetryableFetchException &&
+      error is! AuthSessionMissingException) {
+    return switch (error.code) {
+      'invalid_credentials' => const RepositoryException(
+        RepositoryErrorCode.unauthenticated,
+        'El correo o la contraseña son incorrectos.',
+      ),
+      'email_not_confirmed' => const RepositoryException(
+        RepositoryErrorCode.unauthenticated,
+        'Confirma tu correo antes de iniciar sesión.',
+      ),
+      'weak_password' || 'same_password' => const RepositoryException(
+        RepositoryErrorCode.validation,
+        'Elige una contraseña nueva y más segura.',
+      ),
+      'over_email_send_rate_limit' ||
+      'over_request_rate_limit' => const RepositoryException(
+        RepositoryErrorCode.unavailable,
+        'Espera unos minutos antes de volver a intentarlo.',
+      ),
+      'session_not_found' ||
+      'refresh_token_not_found' ||
+      'otp_expired' ||
+      'bad_code_verifier' => const RepositoryException(
+        RepositoryErrorCode.unauthenticated,
+        'La sesión o el enlace caducó. Inicia sesión o solicita un enlace nuevo.',
+      ),
+      _ => const RepositoryException(
+        RepositoryErrorCode.unavailable,
+        'No se pudo completar la solicitud de cuenta. Revisa los datos e inténtalo de nuevo.',
+      ),
+    };
+  }
   final code = switch (error) {
     TimeoutException() ||
     http.ClientException() ||

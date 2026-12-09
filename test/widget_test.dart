@@ -9,7 +9,6 @@ Future<void> launch(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(tester.view.resetPhysicalSize);
-  appRouter.go('/');
   await tester.pumpWidget(const ProviderScope(child: CampusMarketApp()));
   await tester.pumpAndSettle();
 }
@@ -40,21 +39,14 @@ void main() {
       findsOneWidget,
     );
     await tap(tester, destination('Perfil'));
-    await tap(tester, find.text('Iniciar sesión'));
     expect(find.text('Inicio de sesión'), findsOneWidget);
     await tap(tester, find.text('Crear cuenta'));
     expect(find.text('Registro'), findsOneWidget);
     await tap(tester, find.text('Ir al inicio de sesión'));
     await tap(tester, find.text('Recuperar contraseña'));
     expect(find.text('Recuperación de contraseña'), findsOneWidget);
-    await tap(tester, destination('Perfil'));
-    await tap(tester, find.text('Mis publicaciones'));
-    expect(
-      find.text('Aquí aparecerán los productos que publiques.'),
-      findsOneWidget,
-    );
     await tap(tester, find.byTooltip('Publicar'));
-    expect(find.text('Publicar producto'), findsOneWidget);
+    expect(find.text('Inicio de sesión'), findsOneWidget);
     await tap(tester, destination('Inicio'));
     expect(find.text('Compraventa universitaria'), findsOneWidget);
   });
@@ -103,7 +95,9 @@ void main() {
     await tap(tester, find.text('Mochila urbana'));
     expect(find.text('Descripción'), findsOneWidget);
 
-    appRouter.go('/products/desconocido');
+    ProviderScope.containerOf(tester.element(find.byType(CampusMarketApp)))
+        .read(appRouterProvider)
+        .go('/products/desconocido');
     await tester.pumpAndSettle();
     expect(find.text('Producto no disponible'), findsOneWidget);
     await tap(tester, find.text('Ir al catálogo'));

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:campus_market/core/config/app_config.dart';
+import 'package:campus_market/features/auth/repositories/supabase_auth_repository.dart';
 import 'package:campus_market/features/catalog/models/catalog_query.dart';
 import 'package:campus_market/features/products/models/product.dart';
 import 'package:campus_market/features/products/repositories/supabase_product_repository.dart';
@@ -113,6 +114,38 @@ void main() {
 
   // Esta prueba de integración usa el transporte HTTPS del SDK. Inicializar
   // el binding de widgets en este archivo sustituiría HttpClient en la VM.
+  test(
+    'Auth alojado rechaza credenciales de una cuenta inexistente',
+    () async {
+      final client = SupabaseClient(
+        AppConfig.supabaseUrl,
+        AppConfig.supabasePublishableKey,
+      );
+      addTearDown(client.dispose);
+      final repo = SupabaseAuthRepository(
+        client,
+        redirectUrl: 'http://localhost:7357/',
+      );
+      await expectLater(
+        repo.signIn(
+          email: 'campusmarket-negative@example.invalid',
+          password: 'fixture-invalid',
+        ),
+        throwsA(
+          isA<RepositoryException>().having(
+            (e) => e.message,
+            'mensaje',
+            'El correo o la contraseña son incorrectos.',
+          ),
+        ),
+      );
+      expect(client.auth.currentSession, isNull);
+    },
+    skip: const bool.hasEnvironment('SUPABASE_URL')
+        ? false
+        : 'Requiere config/defines.local.json.',
+  );
+
   test(
     'El proyecto Supabase configurado rechaza la lectura anónima de categorías',
     () async {

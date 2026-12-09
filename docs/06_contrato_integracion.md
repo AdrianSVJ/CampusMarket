@@ -2,11 +2,13 @@
 
 Las firmas y los tipos están en `features/*/repositories/`, `features/*/models/` y `shared/models/`. El catálogo de demostración conserva sus proveedores. Para la integración en línea, los ViewModels pueden importar [los proveedores Riverpod](../lib/core/config/repository_providers.dart).
 
-## Proveedores del Bloque 1
+## Proveedores de integración
 
 | Proveedor | Uso |
 | --- | --- |
-| `authSessionRepositoryProvider` | `watchUser()` observa la sesión del SDK. El contrato completo `AuthRepository` añade las acciones de cuenta previstas para el Bloque 2. |
+| `authSessionRepositoryProvider` | `watchUser()` emite la sesión inicial y sus cambios. Favoritos puede seguir observando el ID de la cuenta. |
+| `authRepositoryProvider` | Implementa las acciones de `AuthRepository`. El registro devuelve `confirmationRequired` si hay que confirmar el correo. |
+| `accountSessionProvider` | Estado Riverpod compartido con navegación. Una sesión caducada se trata como invitado hasta su renovación. `AuthUser.isPasswordRecovery` indica que el SDK recibió el evento de recuperación. |
 | `profileRepositoryProvider` | Perfil propio y `getSellerForProduct(productId)`. Esta consulta devuelve `PublicSeller?` con ID, nombre, universidad y avatar del vendedor de un anuncio visible. |
 | `categoryRepositoryProvider` | Categorías activas para el filtro y consulta por ID para detalles históricos. |
 | `productRepositoryProvider` | Catálogo, detalle con fotos ordenadas, publicaciones del usuario y mutaciones autorizadas. |
@@ -17,7 +19,7 @@ Las consultas en línea requieren sesión. Al integrar el catálogo, observar la
 | Contrato | Métodos y resultados | Comportamiento |
 | --- | --- | --- |
 | AuthRepository | `watchUser()` → stream de `AuthUser?`; `signUp(email, password, fullName, university)` → `SignUpStatus`; `signIn(email, password)` → `AuthUser`; `signOut()`, `sendPasswordReset(email)`, `updatePassword(newPassword)` → `void` futuro. | Emitir la sesión inicial y sus cambios. `null` indica ausencia de sesión. Si se exige confirmación, `signUp` devuelve `confirmationRequired`. Completar cambio de contraseña con sesión de recuperación válida. |
-| ProfileRepository | `getCurrentProfile()` → `Profile?`; `saveCurrentProfile(fullName, university, avatarUrl?)` → `Profile`. | Requiere sesión. Leer devuelve `null` si falta el perfil; guardar crea o actualiza el perfil propio y un avatar nulo lo quita. |
+| ProfileRepository | `getCurrentProfile()` → `Profile?`; `saveCurrentProfile(fullName, university, avatarUrl?)` → `Profile`. | En la primera consulta autenticada, los datos válidos del registro permiten crear el perfil propio bajo RLS. Se ignoran duplicados para respetar ediciones concurrentes. Si faltan datos, devuelve `null` y la persona puede completar el formulario. Guardar actualiza el perfil propio y un avatar nulo lo quita. |
 | CategoryRepository | `listActive()` → `List<Category>`; `getById(categoryId)` → `Category?`. | Orden por nombre ascendente y desempate por ID. El detalle puede consultar una categoría archivada por su ID. |
 | ProductRepository | `listAvailable(CatalogQuery)`, `listMine(offset, limit)` → `List<Product>`; `getById(productId)` → `Product?`; `create(draft)`, `update(productId, draft)`, `setStatus(productId, status)` → `Product`; `delete(productId)` → `void` futuro. | Sesión requerida. Crear devuelve un borrador `inactive`, luego se adjuntan fotos y se solicita `available`. Editar conserva imágenes y estado. El detalle devuelve `null` cuando la fila falta o está oculta por RLS. Mis publicaciones incluye los tres estados. |
 | ImageRepository | `upload(productId, bytes, fileName, contentType, sortOrder)` → `ProductImage`; `delete(productId, imageId)` → `void` futuro. | Requiere sesión y propiedad. Devuelve metadatos tras confirmación en servidor. Usa `Uint8List` y MIME como `image/jpeg`. |
@@ -49,4 +51,4 @@ Las consultas en línea requieren sesión. Al integrar el catálogo, observar la
 | Mapa | `/products/:productId/map` | Sesión y visibilidad. El selector se abre desde la vista de edición o alta y devuelve `PickupLocation?`. |
 | Perfil | `/profile` | Ruta inicial; datos protegidos con sesión. |
 
-El acceso previsto se conectará a GoRouter junto con Auth. Ayelen mantiene el router y el tema después de la integración inicial. Jonathan mantiene los modelos y contratos anteriores. [Propiedad de archivos](03_roles.md)
+GoRouter observa la sesión y protege las rutas privadas en línea. Sin configuración de Supabase se puede explorar el catálogo de demostración. La recuperación recibe el enlace en la aplicación y abre `/reset-password` al reconocer la sesión de recuperación. [Propiedad de archivos](03_roles.md)
