@@ -35,3 +35,9 @@ La cuadrícula decide entre una y cuatro columnas según el espacio disponible p
 `AppRoute` asigna nombres estables e indica las rutas previstas para sesión. `createAppRouter` admite `redirect` y `refreshListenable` para conectar el estado de Auth en la integración. La consulta del catálogo y las reglas de perfil, recuperación y propiedad siguen las condiciones del contrato. El acceso a las vistas preliminares está abierto en esta etapa. [Contratos de integración](06_contrato_integracion.md)
 
 `CatalogViewModel` conserva la búsqueda, la categoría y la condición durante la navegación. Los providers solicitan los datos al repositorio de demostración, que usa `CatalogQuery`, `Product`, `Category` y `PickupLocation`. Los IDs, precios y ubicaciones son ejemplos identificados en pantalla. Las ilustraciones de las tarjetas representan categorías.
+
+## Mapa y puntos de encuentro · Tarea 2
+
+Desde Inicio, **Mapa de productos** abre `/map`. Con una cuenta activa, el mapa consulta las publicaciones disponibles en páginas de 50. Seleccionar un marcador muestra título, precio, lugar y acceso al detalle. Las publicaciones con las mismas coordenadas comparten un marcador y mantienen fichas independientes. El detalle conserva la ruta `/products/:productId/map` para mostrar su punto. Los ejemplos del catálogo inicial llevan un aviso de demostración.
+
+En **Publicar → Elegir punto de encuentro**, desplaza el mapa hasta un lugar público, tócalo o selecciona el centro y escribe un nombre de 2 a 120 caracteres. Confirmar actualiza el campo del formulario y cancelar conserva el valor anterior. El selector inicial sitúa la cámara en Cochabamba y espera una selección explícita. Una edición abre las coordenadas existentes. La selección manual funciona sin permisos de ubicación. [Contrato del selector](06_contrato_integracion.md)

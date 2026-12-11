@@ -1,4 +1,8 @@
 import 'package:campus_market/app/app.dart';
+import 'package:campus_market/features/map/widgets/meeting_map.dart';
+
+import 'support/test_map_tiles.dart';
+
 import 'package:campus_market/app/router/app_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,7 +13,12 @@ Future<void> launch(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(tester.view.resetPhysicalSize);
-  await tester.pumpWidget(const ProviderScope(child: CampusMarketApp()));
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [mapTileFactoryProvider.overrideWithValue(TestMapTiles.new)],
+      child: const CampusMarketApp(),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 

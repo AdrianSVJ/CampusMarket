@@ -1,6 +1,7 @@
 enum AppRoute {
   home('/'),
   catalog('/catalog'),
+  map('/map', requiresSession: true),
   favorites('/favorites', requiresSession: true),
   profile('/profile', requiresSession: true),
   publish('/products/new', requiresSession: true),

@@ -32,6 +32,7 @@ Las consultas en línea requieren sesión. Al integrar el catálogo, observar la
 - `ProductImage` incluye `id`, `productId`, `cloudinaryPublicId`, `secureUrl`, `sortOrder` y `createdAt`. `Favorite` incluye `userId`, `productId`, `title`, `priceCentavos`, `imageUrl?` y `createdAt`. Fechas UTC, IDs UUID como texto salvo categoría y URLs de imagen HTTPS.
 - `CatalogQuery` usa búsqueda opcional por título o descripción, categoría, condición, precio mínimo/máximo inclusivos, orden y paginación. Aplicar `trim` y búsqueda sin distinguir mayúsculas. `offset` es cero o positivo y `limit` va de 1 a 100, con valores iniciales 0 y 20. Desempatar cada orden con el ID en sentido ascendente. La lista vacía indica que no hay más resultados. Una búsqueda nueva reinicia el desplazamiento.
 - `PickupLocation` entrega `latitude` y `longitude` como `double` en WGS84 y `name` como `String`. El selector retorna el objeto al confirmar o `null` al cancelar. Ayelen construye el selector y Jonathan lo invoca desde el formulario de publicación.
+  El formulario puede usar `PickupLocationField(initialValue: punto, onSaved: ...)` o invocar directamente `await showPickupLocationPicker(context, initial: punto)`. [Selector y campo de formulario](../lib/features/map/views/pickup_location_picker.dart)
 - `RepositoryException` expone código y mensaje seguro en español. `validation` indica entrada inválida; `unauthenticated`, falta de sesión; `forbidden`, permiso denegado identificado; `notFound`, recurso ausente o inaccesible para una mutación; `conflict`, duplicado o estado incompatible; `network`, conectividad; `unavailable`, servicio o almacenamiento indisponible; `unexpected`, fallo desconocido. Evitar detalles internos al usuario. Los streams pueden emitir el mismo tipo de error. La View muestra progreso y puede ofrecer reintento ante red o servicio.
 
 ## Rutas
@@ -48,7 +49,8 @@ Las consultas en línea requieren sesión. Al integrar el catálogo, observar la
 | Publicar | `/products/new` | Sesión y perfil. Registrar la ruta fija antes del parámetro de detalle. |
 | Editar publicación | `/products/:productId/edit` | Propietario. |
 | Mis publicaciones | `/my-products` | Sesión. |
-| Mapa | `/products/:productId/map` | Sesión y visibilidad. El selector se abre desde la vista de edición o alta y devuelve `PickupLocation?`. |
+| Mapa | `/products/:productId/map` | Sesión y visibilidad. El marcador usa el punto de la publicación. Los identificadores del catálogo de demostración muestran un aviso de ejemplo. |
+| Mapa de productos | `/map` | Consulta `ProductRepository.listAvailable` por páginas de 50. Un marcador puede agrupar varias publicaciones en las mismas coordenadas. Cada ficha abre el detalle por ID. |
 | Perfil | `/profile` | Ruta inicial; datos protegidos con sesión. |
 
 GoRouter observa la sesión y protege las rutas privadas en línea. Sin configuración de Supabase se puede explorar el catálogo de demostración. La recuperación recibe el enlace en la aplicación y abre `/reset-password` al reconocer la sesión de recuperación. [Propiedad de archivos](03_roles.md)

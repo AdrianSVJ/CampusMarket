@@ -6,7 +6,8 @@ CampusMarket es una aplicación de compraventa universitaria para Android y Web.
 
 - **Disponibles:** inicio y catálogo responsive con búsqueda, filtros y detalles con datos de demostración.
 - Con Supabase configurado puedes registrarte, iniciar sesión, recuperar tu contraseña y editar tu perfil universitario.
-- **En desarrollo:** publicaciones con fotos, puntos de encuentro, pantalla de favoritos y contacto por WhatsApp.
+- El mapa muestra los puntos de encuentro de publicaciones disponibles. Al preparar una publicación puedes elegir un punto público en OpenStreetMap.
+- **En desarrollo:** publicaciones con fotos, pantalla de favoritos y contacto por WhatsApp.
 
 ## Tecnologías
 

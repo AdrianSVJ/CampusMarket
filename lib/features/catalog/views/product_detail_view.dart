@@ -7,7 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/market_controls.dart';
 import '../../../shared/widgets/market_feedback.dart';
 import '../../../shared/widgets/market_layout.dart';
-import '../../../shared/widgets/section_scaffold.dart';
+import '../../map/viewmodels/product_map_view_model.dart';
 import '../viewmodels/catalog_view_model.dart';
 import '../widgets/catalog_labels.dart';
 import '../widgets/product_card.dart';
@@ -19,13 +19,32 @@ class ProductDetailView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final product = ref.watch(previewProductProvider(productId));
+    final provider = mapProductProvider(productId);
+    final result = ref.watch(provider);
+    if (result.isLoading) return const MarketLoading();
+    if (result.hasError) {
+      return MarketPage(
+        child: MarketFeedback(
+          icon: Icons.error_outline,
+          title: 'No se pudo abrir el producto',
+          message: 'Vuelve a intentar cargar la publicación.',
+          actions: [
+            OutlinedButton(
+              onPressed: () => ref.invalidate(provider),
+              child: const Text('Reintentar'),
+            ),
+          ],
+        ),
+      );
+    }
+    final product = result.asData?.value;
+    final demo = ref.watch(previewProductProvider(productId)) != null;
     if (product == null) {
       return MarketPage(
         child: MarketFeedback(
           icon: Icons.inventory_2_outlined,
           title: 'Producto no disponible',
-          message: 'Esta publicación no está en el catálogo de demostración.',
+          message: 'La publicación no está disponible.',
           actions: [
             MarketButton(
               label: 'Ir al catálogo',
@@ -36,15 +55,17 @@ class ProductDetailView extends ConsumerWidget {
       );
     }
     final theme = Theme.of(context);
-    final category = ref
-        .watch(catalogCategoriesProvider)
-        .where((category) => category.id == product.data.categoryId)
-        .firstOrNull;
+    final category = !demo
+        ? null
+        : ref
+              .watch(catalogCategoriesProvider)
+              .where((category) => category.id == product.data.categoryId)
+              .firstOrNull;
     final parameters = {'productId': productId};
     final info = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const DemoNotice(),
+        if (demo) const DemoNotice(),
         const SizedBox(height: AppSpace.regular),
         Text(product.data.title, style: theme.textTheme.headlineMedium),
         const SizedBox(height: AppSpace.small),
@@ -81,14 +102,15 @@ class ProductDetailView extends ConsumerWidget {
                 pathParameters: parameters,
               ),
             ),
-            MarketButton(
-              label: 'Vista de edición',
-              outlined: true,
-              onPressed: () => context.goNamed(
-                AppRoute.editProduct.name,
-                pathParameters: parameters,
+            if (demo)
+              MarketButton(
+                label: 'Vista de edición',
+                outlined: true,
+                onPressed: () => context.goNamed(
+                  AppRoute.editProduct.name,
+                  pathParameters: parameters,
+                ),
               ),
-            ),
           ],
         ),
       ],
@@ -117,31 +139,6 @@ class ProductDetailView extends ConsumerWidget {
           );
         },
       ),
-    );
-  }
-}
-
-class ProductMapPreview extends ConsumerWidget {
-  const ProductMapPreview({required this.productId, super.key});
-
-  final String productId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final product = ref.watch(previewProductProvider(productId));
-    return SectionScaffold(
-      title: 'Mapa',
-      icon: Icons.place_outlined,
-      message: product == null
-          ? 'El punto de encuentro de esta publicación no está disponible.'
-          : product.data.pickupLocation.name,
-      actions: [
-        MarketButton(
-          label: 'Ver catálogo',
-          outlined: true,
-          onPressed: () => context.goNamed(AppRoute.catalog.name),
-        ),
-      ],
     );
   }
 }

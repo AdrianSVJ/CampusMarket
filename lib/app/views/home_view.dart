@@ -47,27 +47,12 @@ class HomeView extends ConsumerWidget {
                     title: 'Aún no hay productos',
                     message: 'Los productos recientes aparecerán aquí.',
                   )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ProductGrid(
-                        products: products,
-                        onProductTap: (product) => context.goNamed(
-                          AppRoute.product.name,
-                          pathParameters: {'productId': product.id},
-                        ),
-                      ),
-                      const SizedBox(height: AppSpace.large),
-                      MarketButton(
-                        label: 'Ver mapa de ejemplo',
-                        icon: Icons.place_outlined,
-                        outlined: true,
-                        onPressed: () => context.goNamed(
-                          AppRoute.productMap.name,
-                          pathParameters: {'productId': products.first.id},
-                        ),
-                      ),
-                    ],
+                : ProductGrid(
+                    products: products,
+                    onProductTap: (product) => context.goNamed(
+                      AppRoute.product.name,
+                      pathParameters: {'productId': product.id},
+                    ),
                   ),
           ),
         ],
@@ -111,6 +96,12 @@ class _HomeHero extends StatelessWidget {
                   label: 'Explorar catálogo',
                   icon: Icons.arrow_forward,
                   onPressed: () => context.goNamed(AppRoute.catalog.name),
+                ),
+                MarketButton(
+                  label: 'Mapa de productos',
+                  icon: Icons.map_outlined,
+                  outlined: true,
+                  onPressed: () => context.pushNamed(AppRoute.map.name),
                 ),
                 MarketButton(
                   label: 'Mis favoritos',

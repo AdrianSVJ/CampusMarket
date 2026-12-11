@@ -48,3 +48,15 @@ Se formatearon los siete archivos Dart del bloque. `flutter analyze` terminó si
 | Persistencia de favoritos | Guardar un producto, reabrir la app con la misma cuenta y después cambiar de cuenta. | El favorito sigue disponible para la primera cuenta y queda separado de la segunda. | Pendiente |
 
 Para la entrega registra los pasos, la plataforma y los resultados observados. [Requisitos y evidencias](09_requisitos_docente.md)
+
+## Mapas y selector · 9 y 10 de diciembre de 2026
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Selector | Se rechazó confirmar sin punto y sin nombre. Se cambió el zoom, se tocó el mapa y se verificó que la latitud y longitud devueltas coincidieran con el marcador. Al reabrir apareció el punto guardado y cancelar devolvió nulo. Se comprobaron los límites WGS84 y el rechazo de valores no finitos. |
+| Mapa de productos | Con un repositorio de prueba se verificaron error, reintento y estado vacío. Dos publicaciones de prueba en las mismas coordenadas compartieron marcador. Al elegir la segunda ficha se abrió el detalle correspondiente a su ID. |
+| Android y Web | En el emulador Pixel 10 x86_64 y en Edge se observó el mapa de la publicación de demostración con calles de Cochabamba, marcador y atribución a OpenStreetMap. En Edge se registraron respuestas HTTP 200 de tipo PNG desde el servidor de teselas. |
+| Selector en Edge | Las tres pruebas de mapas pasaron tanto con JavaScript como con WebAssembly al servir los recursos del motor desde el SDK local. Los gestos automatizados usaron teselas locales de prueba. |
+| Verificaciones técnicas | Formato aplicado, análisis sin incidencias, 14 pruebas aprobadas, compilación Web y APK de depuración x86_64 correctos. Dos pruebas remotas de Supabase se omitieron por falta de configuración local. |
+
+El recorrido con una cuenta autenticada y una publicación **real** en el mapa queda pendiente de un entorno Supabase configurado con datos. El selector ya se puede usar en Publicar. La escritura del punto en una publicación depende del formulario de alta o edición. [Pruebas del bloque](../test/map_test.dart)

@@ -6,6 +6,8 @@ import '../../core/config/repository_providers.dart';
 import '../../features/auth/viewmodels/account_view_model.dart';
 import '../../features/auth/views/auth_view.dart';
 import '../../features/profile/views/profile_view.dart';
+import '../../features/map/views/product_map_view.dart';
+import '../../features/map/views/pickup_location_picker.dart';
 import '../../features/catalog/views/catalog_view.dart';
 import '../../features/catalog/views/product_detail_view.dart';
 import '../../shared/widgets/market_controls.dart';
@@ -89,6 +91,11 @@ GoRouter createAppRouter({
             name: AppRoute.catalog.name,
             builder: (context, state) => const CatalogView(),
           ),
+          GoRoute(
+            path: AppRoute.map.path,
+            name: AppRoute.map.name,
+            builder: (_, _) => const ProductMapView(),
+          ),
           _preview(
             AppRoute.favorites,
             title: 'Favoritos',
@@ -107,8 +114,9 @@ GoRouter createAppRouter({
             AppRoute.publish,
             title: 'Publicar producto',
             icon: Icons.add_box_outlined,
-            message: 'El formulario de publicación estará disponible al integrar las cuentas.',
+            message: 'Puedes elegir un punto público de entrega. El formulario de publicación está en desarrollo.',
             actions: (context) => [
+              PickupLocationField(),
               _link(context, 'Ir al catálogo', AppRoute.catalog),
             ],
           ),
@@ -129,7 +137,7 @@ GoRouter createAppRouter({
               GoRoute(
                 path: 'map',
                 name: AppRoute.productMap.name,
-                builder: (context, state) => ProductMapPreview(
+                builder: (context, state) => ProductMapView(
                   productId: state.pathParameters['productId']!,
                 ),
               ),
