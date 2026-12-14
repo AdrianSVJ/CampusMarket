@@ -54,6 +54,9 @@ final categoryRepositoryProvider = Provider<CategoryRepository>(
 final productRepositoryProvider = Provider<ProductRepository>(
   (ref) => SupabaseProductRepository(ref.watch(supabaseClientProvider)),
 );
-final productImageReaderProvider = Provider<ProductImageReader>(
+final imageRepositoryProvider = Provider<ImageRepository>(
   (ref) => SupabaseProductImages(ref.watch(supabaseClientProvider)),
+);
+final productImageReaderProvider = Provider<ProductImageReader>(
+  (ref) => ref.watch(imageRepositoryProvider),
 );

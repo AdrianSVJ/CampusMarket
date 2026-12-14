@@ -6,6 +6,8 @@ import '../../core/config/repository_providers.dart';
 import '../../features/auth/viewmodels/account_view_model.dart';
 import '../../features/auth/views/auth_view.dart';
 import '../../features/profile/views/profile_view.dart';
+import '../../features/products/views/publication_editor.dart';
+import '../../features/products/views/my_listings_view.dart';
 import '../../features/catalog/views/catalog_view.dart';
 import '../../features/catalog/views/product_detail_view.dart';
 import '../../shared/widgets/market_controls.dart';
@@ -24,7 +26,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final personal =
           route == AppRoute.profile ||
           route == AppRoute.myProducts ||
-          route == AppRoute.publish;
+          route == AppRoute.publish ||
+          route == AppRoute.editProduct;
       final protected =
           personal ||
           (online &&
@@ -103,14 +106,10 @@ GoRouter createAppRouter({
             name: AppRoute.profile.name,
             builder: (_, _) => const ProfileView(),
           ),
-          _preview(
-            AppRoute.publish,
-            title: 'Publicar producto',
-            icon: Icons.add_box_outlined,
-            message: 'El formulario de publicación estará disponible al integrar las cuentas.',
-            actions: (context) => [
-              _link(context, 'Ir al catálogo', AppRoute.catalog),
-            ],
+          GoRoute(
+            path: AppRoute.publish.path,
+            name: AppRoute.publish.name,
+            builder: (_, _) => const PublicationEditor(),
           ),
           GoRoute(
             path: AppRoute.product.path,
@@ -119,12 +118,11 @@ GoRouter createAppRouter({
               productId: state.pathParameters['productId']!,
             ),
             routes: [
-              _preview(
-                AppRoute.editProduct,
-                relativePath: 'edit',
-                title: 'Editar producto',
-                icon: Icons.edit_outlined,
-                message: 'El formulario de edición estará disponible para la persona que publicó el producto.',
+              GoRoute(
+                path: 'edit',
+                name: AppRoute.editProduct.name,
+                builder: (_, state) =>
+                    PublicationEditor(id: state.pathParameters['productId']!),
               ),
               GoRoute(
                 path: 'map',
@@ -135,14 +133,10 @@ GoRouter createAppRouter({
               ),
             ],
           ),
-          _preview(
-            AppRoute.myProducts,
-            title: 'Mis publicaciones',
-            icon: Icons.inventory_2_outlined,
-            message: 'Aquí aparecerán los productos que publiques.',
-            actions: (context) => [
-              _link(context, 'Publicar producto', AppRoute.publish),
-            ],
+          GoRoute(
+            path: AppRoute.myProducts.path,
+            name: AppRoute.myProducts.name,
+            builder: (_, _) => const MyListingsView(),
           ),
           for (final (route, page) in const [
             (AppRoute.login, AccountPage.login),
@@ -165,11 +159,10 @@ GoRoute _preview(
   required String title,
   required IconData icon,
   required String message,
-  String? relativePath,
   List<Widget> Function(BuildContext)? actions,
 }) {
   return GoRoute(
-    path: relativePath ?? route.path,
+    path: route.path,
     name: route.name,
     builder: (context, state) => SectionScaffold(
       title: title,
