@@ -41,6 +41,7 @@ final class ProductDraft {
     required this.condition,
     required this.contactPhone,
     this.contactPhoneConsent = false,
+    this.clientRequestId,
     required this.pickupLocation,
   });
 
@@ -51,5 +52,6 @@ final class ProductDraft {
   final ProductCondition condition;
   final String contactPhone;
   final bool contactPhoneConsent;
+  final String? clientRequestId;
   final PickupLocation pickupLocation;
 }
