@@ -24,7 +24,7 @@ notepad config\defines.local.json
 flutter run -d edge --web-port=7357 --dart-define-from-file=config/defines.local.json
 ```
 
-Usa la URL HTTPS del proyecto y su clave `sb_publishable_…`. En una base nueva, aplica las dos [migraciones](../supabase/migrations/) en orden de fecha. Para confirmar cuentas y recuperar contraseñas, habilita el proveedor de correo y autoriza las URL de retorno de las plataformas que uses: `http://localhost:7357/`, `com.campusmarket.campusmarket://auth-callback` y la URL base HTTPS de tu despliegue Web. Abre el enlace desde el navegador o la instalación que inició la solicitud. El siguiente comando verifica el rechazo de credenciales inválidas y de lecturas anónimas con la configuración del proyecto.
+Usa la URL HTTPS del proyecto y su clave `sb_publishable_…`. En una base nueva, aplica las [migraciones](../supabase/migrations/) en orden de fecha. Para confirmar cuentas y recuperar contraseñas, habilita el proveedor de correo y autoriza las URL de retorno de las plataformas que uses: `http://localhost:7357/`, `com.campusmarket.campusmarket://auth-callback` y la URL base HTTPS de tu despliegue Web. Abre el enlace desde el navegador o la instalación que inició la solicitud. El siguiente comando verifica el rechazo de credenciales inválidas y de lecturas anónimas con la configuración del proyecto.
 
 ```bat
 flutter test test/supabase_repository_test.dart --dart-define-from-file=config/defines.local.json

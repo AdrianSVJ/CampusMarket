@@ -12,7 +12,9 @@ Las firmas y los tipos están en `features/*/repositories/`, `features/*/models/
 | `profileRepositoryProvider` | Perfil propio y `getSellerForProduct(productId)`. Esta consulta devuelve `PublicSeller?` con ID, nombre, universidad y avatar del vendedor de un anuncio visible. |
 | `categoryRepositoryProvider` | Categorías activas para el filtro y consulta por ID para detalles históricos. |
 | `productRepositoryProvider` | Catálogo, detalle con fotos ordenadas, publicaciones del usuario y mutaciones autorizadas. |
-| `productImageReaderProvider` | `listForProduct(productId)` devuelve las fotos visibles en orden. El contrato completo `ImageRepository` añade carga y eliminación firmadas en el Bloque 3. |
+| `productImageReaderProvider` | `listForProduct(productId)` devuelve las fotos visibles en orden. |
+| `imageRepositoryProvider` | Ofrece lectura, carga por bytes y eliminación mediante el contrato `ImageRepository`. El vendedor recibe la foto confirmada con su posición de 0 a 2. |
+| `pickupSelectorProvider` | El formulario admite un selector con firma `Future<PickupLocation?> Function(BuildContext, PickupLocation?)`. Las rutas de creación y edición inyectan showPickupLocationPicker mediante un override de Riverpod. El editor pasa su ubicación actual y actualiza nombre, latitud y longitud al confirmar. Cancelar conserva los datos del formulario. También admite edición manual de las coordenadas. |
 
 Las consultas en línea requieren sesión. Al integrar el catálogo, observar la sesión e invalidar las consultas al cambiar de cuenta. Un borrador nuevo requiere `contactPhoneConsent: true` tras la aceptación explícita del vendedor. El valor predeterminado es falso para los consumidores anteriores. Para publicar se necesita una foto confirmada. La eliminación de un anuncio con fotos devuelve `conflict` hasta que el backend complete su limpieza.
 
@@ -26,6 +28,8 @@ Las consultas en línea requieren sesión. Al integrar el catálogo, observar la
 | FavoritesRepository | `watchByUser(userId)` → stream de `List<Favorite>`; `save(favorite)` y `remove(userId, productId)` → `void` futuro. | Emite lista inicial y cambios. `save` actualiza la instantánea conservando fecha del primer guardado. Eliminar un favorito ya ausente es válido. El ViewModel entrega el ID de la sesión actual y cambia de suscripción al cambiar de cuenta. |
 
 ## Campos y convenciones
+
+Al crear un anuncio, el formulario asigna un `ProductDraft.clientRequestId` (UUID) y lo conserva al reintentar. Los consumidores anteriores pueden omitirlo.
 
 - `AuthUser` tiene `id` y `email`. `Profile` usa `id`, `fullName`, `university`, `avatarUrl?`, `createdAt` y `updatedAt`. `Category` usa `id` entero, `name` e `isActive`.
 - `Product` usa `id`, `sellerId`, `data` de tipo `ProductDraft`, `status`, fechas de creación y actualización, e `images` ordenadas por `sortOrder`. El borrador tiene `categoryId`, `title`, `description`, `priceCentavos`, `condition`, `contactPhone` y `pickupLocation`. `ProductCondition.newItem` se serializa como `new`. Los estados se mapean por nombre.

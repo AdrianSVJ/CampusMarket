@@ -141,16 +141,29 @@ final class SupabaseProductRepository implements ProductRepository {
       });
 
   @override
-  Future<Product> create(ProductDraft draft) => withSession(
-    client,
-    (_) async => _product(
-      await client
-          .from('products')
-          .insert(_fields(draft))
-          .select(_columns)
-          .single(),
-    ),
-  );
+  Future<Product> create(ProductDraft draft) =>
+      withSession(client, (owner) async {
+        final table = client.from('products');
+        final requestId = draft.clientRequestId;
+        final fields = _fields(draft);
+        if (requestId == null) {
+          return _product(await table.insert(fields).select(_columns).single());
+        }
+        final inserted = await table
+            .upsert(
+              {...fields, 'client_request_id': requestId},
+              onConflict: 'seller_id,client_request_id',
+              ignoreDuplicates: true,
+            )
+            .select(_columns);
+        if (inserted.isNotEmpty) return _product(inserted.single);
+        final row = await table
+            .select('id')
+            .eq('seller_id', owner)
+            .eq('client_request_id', requestId)
+            .single();
+        return update(row['id'], draft);
+      });
 
   @override
   Future<Product> update(String productId, ProductDraft draft) => withSession(

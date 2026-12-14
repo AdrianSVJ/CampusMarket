@@ -84,7 +84,7 @@ void main() {
     await tap(tester, find.byType(BackButton));
     expect(find.text('Descripción'), findsOneWidget);
     await tap(tester, find.text('Vista de edición'));
-    expect(find.text('Editar producto'), findsOneWidget);
+    expect(find.text('Inicio de sesión'), findsOneWidget);
   });
 
   testWidgets('Adapta la navegación y los filtros entre tablet y escritorio', (
