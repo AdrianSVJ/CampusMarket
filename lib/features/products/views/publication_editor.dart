@@ -299,11 +299,13 @@ class _EditorState extends ConsumerState<_Editor> {
                       ? null
                       : 'Usa el formato internacional, por ejemplo +59170000000.',
                 ),
-                CheckboxListTile(
-                  value: consent,
-                  onChanged: (v) => setState(() => consent = v == true),
-                  title: const Text(
-                    'Autorizo mostrar este teléfono a compradores con sesión.',
+                Material(
+                  child: CheckboxListTile(
+                    value: consent,
+                    onChanged: (v) => setState(() => consent = v == true),
+                    title: const Text(
+                      'Autorizo mostrar este teléfono a compradores con sesión.',
+                    ),
                   ),
                 ),
                 Text(

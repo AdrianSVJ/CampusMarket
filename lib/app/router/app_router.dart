@@ -6,8 +6,11 @@ import '../../core/config/repository_providers.dart';
 import '../../features/auth/viewmodels/account_view_model.dart';
 import '../../features/auth/views/auth_view.dart';
 import '../../features/profile/views/profile_view.dart';
+import '../../features/map/views/product_map_view.dart';
+import '../../features/map/views/pickup_location_picker.dart';
 import '../../features/products/views/publication_editor.dart';
 import '../../features/products/views/my_listings_view.dart';
+
 import '../../features/catalog/views/catalog_view.dart';
 import '../../features/catalog/views/product_detail_view.dart';
 import '../../shared/widgets/market_controls.dart';
@@ -92,6 +95,11 @@ GoRouter createAppRouter({
             name: AppRoute.catalog.name,
             builder: (context, state) => const CatalogView(),
           ),
+          GoRoute(
+            path: AppRoute.map.path,
+            name: AppRoute.map.name,
+            builder: (_, _) => const ProductMapView(),
+          ),
           _preview(
             AppRoute.favorites,
             title: 'Favoritos',
@@ -109,7 +117,7 @@ GoRouter createAppRouter({
           GoRoute(
             path: AppRoute.publish.path,
             name: AppRoute.publish.name,
-            builder: (_, _) => const PublicationEditor(),
+            builder: (_, _) => _publicationEditor(),
           ),
           GoRoute(
             path: AppRoute.product.path,
@@ -122,12 +130,12 @@ GoRouter createAppRouter({
                 path: 'edit',
                 name: AppRoute.editProduct.name,
                 builder: (_, state) =>
-                    PublicationEditor(id: state.pathParameters['productId']!),
+                    _publicationEditor(id: state.pathParameters['productId']!),
               ),
               GoRoute(
                 path: 'map',
                 name: AppRoute.productMap.name,
-                builder: (context, state) => ProductMapPreview(
+                builder: (context, state) => ProductMapView(
                   productId: state.pathParameters['productId']!,
                 ),
               ),
@@ -185,3 +193,12 @@ Widget _link(
     onPressed: () => context.goNamed(route.name),
   );
 }
+
+Widget _publicationEditor({String? id}) => ProviderScope(
+  overrides: [
+    pickupSelectorProvider.overrideWithValue(
+      (context, initial) => showPickupLocationPicker(context, initial: initial),
+    ),
+  ],
+  child: PublicationEditor(id: id),
+);

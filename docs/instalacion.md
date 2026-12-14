@@ -76,3 +76,7 @@ Para comprobar la persistencia, usa el mismo origen, puerto y perfil al recargar
 | Flutter no detecta Chrome | Comprueba la instalación. Si está en otra ruta, define `$env:CHROME_EXECUTABLE` con la ruta real a `chrome.exe` en la sesión de PowerShell. También puedes ejecutar en Edge. |
 
 Consulta las [pruebas del proyecto](pruebas.md) para verificar la instalación.
+
+## Mapas en Android y Web
+
+Las teselas de OpenStreetMap requieren acceso a Internet por HTTPS. En Web permite las conexiones a `https://tile.openstreetmap.org` si el alojamiento usa una política CSP y conserva el encabezado `Referer` del navegador. Android identifica la aplicación como `com.campusmarket.campus_market`. El cliente conserva la caché de teselas del navegador o de flutter_map y carga la zona visible. La atribución enlaza a la licencia en el mapa. [Condiciones del servicio de teselas de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/)
