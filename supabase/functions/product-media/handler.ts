@@ -66,11 +66,11 @@ export async function handleMedia(
   }
   if (request.method !== "POST") return json({ error: "Usa POST." }, 405);
   const setting = (name: string) => {
-    const value = env(name);
+    const value = env(name)?.trim();
     if (!value) throw new Failure(503, "Servicio de imágenes sin configurar.");
     return value;
   };
-  try {
+  async function processAction() {
     function platformKey(collection: string, legacy: string): string {
       const keys = env(collection);
       const key = keys && JSON.parse(keys)?.default;
@@ -128,14 +128,21 @@ export async function handleMedia(
       const text = await res.text();
       return text ? JSON.parse(text) : null;
     }
+    // Check the provider before reserving, detaching or claiming any DB rows.
+    let credentials: { cloudName: string; apiKey: string; secret: string };
+    function cloudSettings() {
+      return credentials ??= {
+        cloudName: setting("CLOUDINARY_CLOUD_NAME"),
+        apiKey: setting("CLOUDINARY_API_KEY"),
+        secret: setting("CLOUDINARY_API_SECRET"),
+      };
+    }
     async function cloud(
       operation: string,
       fields: Record<string, string>,
       file?: Blob,
     ) {
-      const cloudName = setting("CLOUDINARY_CLOUD_NAME");
-      const apiKey = setting("CLOUDINARY_API_KEY");
-      const secret = setting("CLOUDINARY_API_SECRET");
+      const { cloudName, apiKey, secret } = cloudSettings();
       const params = {
         ...fields,
         timestamp: String(Math.floor(Date.now() / 1000)),
@@ -179,6 +186,7 @@ export async function handleMedia(
       if (auth !== "Bearer " + setting("PRODUCT_MEDIA_CLEANUP_TOKEN")) {
         throw new Failure(401, "Acceso denegado.");
       }
+      cloudSettings();
       const jobs = await admin("rpc/claim_product_media_cleanup", "POST", {});
       const results = await Promise.allSettled(
         jobs.map((job: { id: string; public_id: string }) =>
@@ -218,6 +226,7 @@ export async function handleMedia(
     if ((await listing.json())[0]?.seller_id !== owner) {
       throw new Failure(403, "Solo el vendedor puede cambiar sus fotos.");
     }
+    cloudSettings();
     const scope = { p_owner: owner, p_product: product };
     if (action === "delete") {
       const id = query.get("image") ?? "";
@@ -251,7 +260,7 @@ export async function handleMedia(
       }, new Blob([bytes], { type: "image/" + type }));
       const format = asset.format;
       const expectedUrl = "https://res.cloudinary.com/" +
-        setting("CLOUDINARY_CLOUD_NAME") + "/image/upload/v" + asset.version +
+        cloudSettings().cloudName + "/image/upload/v" + asset.version +
         "/" + job.public_id + "." + format;
       if (
         asset.public_id !== job.public_id || asset.resource_type !== "image" ||
@@ -283,6 +292,9 @@ export async function handleMedia(
       ).catch(() => {});
       throw error;
     }
+  }
+  try {
+    return await processAction();
   } catch (error) {
     return error instanceof Failure
       ? json({ error: error.message }, error.status)

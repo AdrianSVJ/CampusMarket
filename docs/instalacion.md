@@ -36,20 +36,82 @@ Inicia el emulador desde Android Studio o conecta un dispositivo. Reemplaza `ID_
 
 ```powershell
 flutter devices
-flutter run -d ID_ANDROID
-flutter run -d edge
-# Alternativa si está instalado Chrome
-flutter run -d chrome
+flutter run -d ID_ANDROID --dart-define-from-file=config/defines.local.json
+flutter run -d edge --web-port=7357 --dart-define-from-file=config/defines.local.json
 ```
 
-## Compilar
+## Backend del proyecto existente
 
-```powershell
-flutter build web
-flutter build apk --debug
+Para resolver un error 404 en la función y acreditar una carga real, sigue la [guía de product-media](../supabase/functions/README.md). Incluye la opción de despliegue por panel, dos consultas de solo lectura y los controles de CORS y de integridad de la foto.
+
+Solo el administrador autorizado ejecuta cambios remotos. Comparar la referencia del panel con el host configurado y hacer copia de seguridad. En CMD con Node y npm disponibles, revisar primero el estado.
+
+```bat
+set /p PROJECT_REF=Referencia del proyecto Supabase existente:
+npx supabase login
+npx supabase link --project-ref %PROJECT_REF%
+npx supabase migration list --linked
+npx supabase db push --dry-run
 ```
 
-La salida Web queda en `build/web/`. El APK de depuración se genera en `build/app/outputs/flutter-apk/app-debug.apk`.
+Contrastar las cuatro versiones locales con el historial del panel y el esquema efectivo. Si se usó SQL Editor, puede faltar historial aunque existan objetos. Consultar en el editor antes de ejecutar migraciones.
+
+```sql
+select version from supabase_migrations.schema_migrations order by version;
+select tablename, rowsecurity from pg_tables where schemaname = 'public';
+select proname, pg_get_function_identity_arguments(oid)
+from pg_proc where pronamespace = 'public'::regnamespace order by proname;
+```
+
+Si falta la tabla de historial o hay diferencias, detener la aplicación de cambios y comparar definiciones, permisos y políticas con el SQL versionado. No volver a crear tablas existentes. Con el historial conciliado y únicamente migraciones pendientes aprobadas, aplicar `npx supabase db push`. Revisar en especial las versiones de medios del 10/12 y de categoría del 14/12. Comprobar que existen ocho categorías en una base nueva.
+
+En [product-media](../supabase/functions/product-media/handler.ts), el servidor valida el token de usuario con Supabase y la propiedad antes de operar con privilegios. La limpieza usa su propio token. Por ello se delega la validación en el manejador al desplegar esta función. Configurar en el panel de secretos o, en una máquina privada, preparar `.local/product-media.env` ignorado por Git. Incluir una línea por variable con formato NOMBRE=valor. Usar CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET y PRODUCT_MEDIA_CLEANUP_TOKEN. El último es un valor aleatorio largo e independiente, solo de servidor. Verificar que la plataforma inyecta URL y claves de Supabase para ambos roles. No incluir estas credenciales en Flutter.
+
+```bat
+npx supabase secrets set --env-file .local/product-media.env --project-ref %PROJECT_REF%
+npx supabase functions deploy product-media --use-api --no-verify-jwt --project-ref %PROJECT_REF%
+curl.exe -i -X OPTIONS https://%PROJECT_REF%.supabase.co/functions/v1/product-media
+```
+
+Esperar respuesta 2xx con cabeceras CORS. Verificar desde la aplicación que un vendedor puede subir una foto y que las operaciones sin sesión o de otro titular se rechazan. El preflight por sí solo no comprueba Cloudinary.
+
+### Limpieza de fotos
+
+Con autorización, habilitar Cron, pg_net y Vault en el proyecto. Crear en Vault los secretos campus_project_url (URL sin barra final) y campus_media_cleanup_token (mismo valor que PRODUCT_MEDIA_CLEANUP_TOKEN). Verificar primero si ya hay un trabajo con el mismo nombre. Programar una sola vez en SQL Editor y controlar las respuestas en los registros de la función.
+
+```sql
+select cron.schedule('campus-product-photo-cleanup', '*/5 * * * *', $cron$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'campus_project_url')
+           || '/functions/v1/product-media?action=cleanup',
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'campus_media_cleanup_token'),
+      'Content-Type', 'application/json'
+    ),
+    body := '{}'::jsonb, timeout_milliseconds := 55000
+  );
+$cron$);
+```
+
+## Compilación y despliegue
+
+Ejecutar desde la raíz con el código revisado de main. El script valida las dos variables públicas, compila Flutter Web en release y comprueba el paquete. Vercel recibe únicamente el directorio estático. Elegir el proyecto y el equipo correctos, sin comando de compilación adicional. Publicar en producción solo tras aprobar la vista previa.
+
+```bat
+flutter pub get
+flutter analyze
+flutter test --dart-define-from-file=config/defines.local.json
+flutter build apk --release --dart-define-from-file=config/defines.local.json
+adb devices
+adb install -r build\app\outputs\flutter-apk\app-release.apk
+powershell -NoProfile -File scripts\prepare_web.ps1
+npx vercel login
+npx vercel build/web
+```
+
+Conservar datos del dispositivo si hay conflicto de firma. Usar un emulador de prueba compatible. El APK release actual usa la firma de depuración del proyecto, apta para ensayo interno. Para distribución formal se necesita la firma privada del responsable fuera del repositorio.
+
+Tras revisar la vista previa, ejecutar `npx vercel build/web --prod` con autorización. Añadir el origen real a las URL de retorno de Auth y ajustar Site URL al dominio definitivo. En cada entorno verificar acceso directo y recarga en /#/catalog, /#/favorites y /#/products/ID_REAL, recuperación de cuenta y recursos. Flutter usa rutas con fragmento. [Configuración de Vercel](../web/vercel.json) distingue archivos y navegación y evita forzar aislamiento de origen para conservar los recursos externos.
 
 ## Drift en el despliegue Web
 
@@ -64,7 +126,7 @@ Los dos archivos de `web/` corresponden a Drift 2.35.4, con `drift_flutter` 0.3.
 
 Drift selecciona OPFS o IndexedDB según el navegador. Si solo dispone de memoria temporal, la operación devuelve un error de almacenamiento. Para habilitar modos con memoria compartida, el servidor puede enviar `Cross-Origin-Opener-Policy: same-origin` y `Cross-Origin-Embedder-Policy: require-corp` o `credentialless`. Comprueba el inicio de sesión y las imágenes y mapas externos si activas esos encabezados. En navegadores que solo ofrecen IndexedDB sin coordinación entre pestañas, usa una sola pestaña. [Guía Web de Drift](https://drift.simonbinder.eu/platforms/web/)
 
-Para comprobar la persistencia, usa el mismo origen, puerto y perfil al recargar. La prueba de reinicio del proyecto también se puede ejecutar antes de integrar la pantalla. [Pruebas de favoritos](pruebas.md#favoritos-locales)
+Para comprobar la persistencia, usa el mismo origen, puerto y perfil al recargar. La prueba de reinicio del proyecto permite aislar el almacenamiento de la interfaz. [Pruebas de favoritos](pruebas.md#favoritos-locales)
 
 ## Solución de problemas
 

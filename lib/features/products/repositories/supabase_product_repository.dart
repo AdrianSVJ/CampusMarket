@@ -117,6 +117,20 @@ final class SupabaseProductRepository implements ProductRepository {
       });
 
   @override
+  Future<List<Product>> listAvailableByIds(List<String> ids) =>
+      withSession(client, (_) async {
+        if (ids.isEmpty) return const <Product>[];
+        _validatePage(0, ids.length);
+        final rows = await client
+            .from('products')
+            .select(_columns)
+            .eq('status', 'available')
+            .eq('contact_phone_consent', true)
+            .inFilter('id', ids);
+        return rows.map(_product).toList(growable: false);
+      });
+
+  @override
   Future<Product?> getById(String productId) => withSession(client, (_) async {
     final row = await client
         .from('products')

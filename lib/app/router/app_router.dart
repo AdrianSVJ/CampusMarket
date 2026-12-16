@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/config/repository_providers.dart';
 import '../../features/auth/viewmodels/account_view_model.dart';
 import '../../features/auth/views/auth_view.dart';
 import '../../features/profile/views/profile_view.dart';
@@ -10,6 +9,7 @@ import '../../features/map/views/product_map_view.dart';
 import '../../features/map/views/pickup_location_picker.dart';
 import '../../features/products/views/publication_editor.dart';
 import '../../features/products/views/my_listings_view.dart';
+import '../../features/favorites/views/favorites_view.dart';
 
 import '../../features/catalog/views/catalog_view.dart';
 import '../../features/catalog/views/product_detail_view.dart';
@@ -20,21 +20,12 @@ import '../views/market_shell.dart';
 import 'app_routes.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final online = ref.watch(configuredSupabaseProvider) != null;
   final router = createAppRouter(
     redirect: (context, state) async {
       final route = AppRoute.values
           .where((r) => r.name == state.topRoute?.name)
           .firstOrNull;
-      final personal =
-          route == AppRoute.profile ||
-          route == AppRoute.myProducts ||
-          route == AppRoute.publish ||
-          route == AppRoute.editProduct;
-      final protected =
-          personal ||
-          (online &&
-              (route?.requiresSession == true || route == AppRoute.catalog));
+      final protected = route?.requiresSession == true;
       final session = ref.read(accountSessionProvider);
       final user = session.isLoading
           ? await ref
@@ -100,14 +91,10 @@ GoRouter createAppRouter({
             name: AppRoute.map.name,
             builder: (_, _) => const ProductMapView(),
           ),
-          _preview(
-            AppRoute.favorites,
-            title: 'Favoritos',
-            icon: Icons.favorite_border,
-            message: 'Aquí aparecerán las publicaciones que guardes.',
-            actions: (context) => [
-              _link(context, 'Explorar catálogo', AppRoute.catalog),
-            ],
+          GoRoute(
+            path: AppRoute.favorites.path,
+            name: AppRoute.favorites.name,
+            builder: (_, _) => const FavoritesView(),
           ),
           GoRoute(
             path: AppRoute.profile.path,
@@ -159,25 +146,6 @@ GoRouter createAppRouter({
         ],
       ),
     ],
-  );
-}
-
-GoRoute _preview(
-  AppRoute route, {
-  required String title,
-  required IconData icon,
-  required String message,
-  List<Widget> Function(BuildContext)? actions,
-}) {
-  return GoRoute(
-    path: route.path,
-    name: route.name,
-    builder: (context, state) => SectionScaffold(
-      title: title,
-      icon: icon,
-      message: message,
-      actions: actions?.call(context) ?? const [],
-    ),
   );
 }
 

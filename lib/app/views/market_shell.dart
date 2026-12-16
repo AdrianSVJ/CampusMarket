@@ -128,17 +128,19 @@ class _DesktopNavigation extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         for (final (index, (route, label, _, _)) in _destinations.indexed)
-          TextButton(
-            onPressed: () => context.goNamed(route.name),
-            style: selectedIndex == index
-                ? TextButton.styleFrom(
-                    backgroundColor: colors.primaryContainer,
-                    foregroundColor: colors.onPrimaryContainer,
-                  )
-                : TextButton.styleFrom(
-                    foregroundColor: colors.onSurfaceVariant,
-                  ),
-            child: Text(label),
+          Flexible(
+            child: TextButton(
+              onPressed: () => context.goNamed(route.name),
+              style: selectedIndex == index
+                  ? TextButton.styleFrom(
+                      backgroundColor: colors.primaryContainer,
+                      foregroundColor: colors.onPrimaryContainer,
+                    )
+                  : TextButton.styleFrom(
+                      foregroundColor: colors.onSurfaceVariant,
+                    ),
+              child: Text(label, textAlign: TextAlign.center),
+            ),
           ),
       ],
     );

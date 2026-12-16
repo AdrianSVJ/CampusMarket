@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart' show Value, BooleanExpressionOperators;
+
 import '../../../core/database/favorites_database.dart' as db;
 import '../../../shared/models/repository_exception.dart';
 import '../models/favorite.dart';
@@ -30,8 +32,7 @@ final class DriftFavoritesRepository implements FavoritesRepository {
       )
       .handleError((Object error) => throw _storageError(error));
 
-  @override
-  Future<void> save(Favorite favorite) async {
+  void _validate(Favorite favorite) {
     final image = favorite.imageUrl;
     if (favorite.userId.trim().isEmpty ||
         favorite.productId.trim().isEmpty ||
@@ -47,13 +48,41 @@ final class DriftFavoritesRepository implements FavoritesRepository {
         'Revisa los datos del producto antes de guardarlo en favoritos.',
       );
     }
+  }
+
+  @override
+  Future<void> refreshExisting(Favorite favorite) async {
+    _validate(favorite);
+    try {
+      // A concurrent removal must win over a late network response.
+      await (database.update(database.favorites)..where(
+            (row) =>
+                row.userId.equals(favorite.userId) &
+                row.productId.equals(favorite.productId) &
+                row.createdAt.equals(favorite.createdAt.microsecondsSinceEpoch),
+          ))
+          .write(
+            db.FavoritesCompanion(
+              title: Value(favorite.title),
+              price: Value(favorite.priceCentavos),
+              imageUrl: Value(favorite.imageUrl?.toString()),
+            ),
+          );
+    } catch (error) {
+      throw _storageError(error);
+    }
+  }
+
+  @override
+  Future<void> save(Favorite favorite) async {
+    _validate(favorite);
     try {
       await database.saveFavorite(
         favorite.userId,
         favorite.productId,
         favorite.title,
         favorite.priceCentavos,
-        image?.toString(),
+        favorite.imageUrl?.toString(),
         favorite.createdAt.microsecondsSinceEpoch,
       );
     } catch (error) {

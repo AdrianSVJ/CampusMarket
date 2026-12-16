@@ -27,6 +27,80 @@ function request(bytes: Uint8Array<ArrayBuffer>, slot = "0") {
   );
 }
 const jpeg = Uint8Array.of(255, 216, 255, 224, 0, 0, 0, 0);
+Deno.test("preflight, method and anonymous upload identify the deployed handler", async () => {
+  const net = transport([]);
+  const endpoint = "https://edge.invalid/?action=upload";
+  const cors = await handleMedia(
+    new Request(endpoint, { method: "OPTIONS" }),
+    () => undefined,
+    net.fetch,
+  );
+  check(cors.status === 200, "OPTIONS failed");
+  check(cors.headers.get("access-control-allow-origin") === "*", "Origin");
+  const allowed = cors.headers.get("access-control-allow-headers")?.split(", ");
+  for (
+    const header of [
+      "authorization",
+      "apikey",
+      "content-type",
+      "x-client-info",
+      "x-region",
+    ]
+  ) {
+    check(allowed?.includes(header), "Missing header " + header);
+  }
+  const get = await handleMedia(new Request(endpoint), env, net.fetch);
+  check(get.status === 405 && (await get.json()).error === "Usa POST.", "GET");
+  const post = await handleMedia(
+    new Request(endpoint, { method: "POST" }),
+    env,
+    net.fetch,
+  );
+  check(
+    post.status === 401 && (await post.json()).error === "Inicia sesión.",
+    "POST",
+  );
+  net.done();
+});
+
+Deno.test("missing Cloudinary settings cannot reserve, detach or claim cleanup", async () => {
+  for (
+    const missing of [
+      "CLOUDINARY_API_KEY",
+      "CLOUDINARY_API_SECRET",
+      "CLOUDINARY_CLOUD_NAME",
+    ]
+  ) {
+    const settings = (name: string) => name === missing ? undefined : env(name);
+    const remove = new Request(
+      "https://edge.invalid/?action=delete&product=" + product + "&image=" +
+        image,
+      { method: "POST", headers: { authorization: "Bearer user-fixture" } },
+    );
+    const cleanup = new Request("https://edge.invalid/?action=cleanup", {
+      method: "POST",
+      headers: { authorization: "Bearer cleanup-fixture" },
+    });
+    for (const req of [request(jpeg), remove, cleanup]) {
+      const net = transport(req === cleanup ? [] : [identity, ownership]);
+      const res = await handleMedia(req, settings, net.fetch);
+      check(res.status === 503, "Expected unavailable provider");
+      check(
+        (await res.json()).error === "Servicio de imágenes sin configurar.",
+        "Unexpected failure",
+      );
+      net.done();
+    }
+  }
+});
+
+Deno.test("bad seller session stops before ownership or provider access", async () => {
+  const net = transport([() => new Response(null, { status: 401 })]);
+  const res = await handleMedia(request(jpeg), env, net.fetch);
+  check(res.status === 401, "Bad session accepted");
+  net.done();
+});
+
 type Step = (url: string, init: RequestInit) => Response | Promise<Response>;
 function transport(steps: Step[]) {
   let count = 0;

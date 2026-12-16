@@ -1,10 +1,11 @@
-import '../../../shared/models/pickup_location.dart';
-import '../../products/models/product.dart';
-import '../models/catalog_query.dart';
-import '../models/category.dart';
+import 'package:campus_market/features/products/repositories/product_repository.dart';
+import 'package:campus_market/shared/models/pickup_location.dart';
+import 'package:campus_market/features/products/models/product.dart';
+import 'package:campus_market/features/catalog/models/catalog_query.dart';
+import 'package:campus_market/features/catalog/models/category.dart';
 
-/// Datos de demostración de la Tarea 1, independientes de Supabase.
-final class CatalogPreviewRepository {
+/// Deterministic fixtures used only by tests.
+class CatalogFixture implements ProductRepository {
   static const _pickup = PickupLocation(
     latitude: -17.395,
     longitude: -66.158,
@@ -75,7 +76,8 @@ final class CatalogPreviewRepository {
     ),
   ];
 
-  Future<List<Product>> list(CatalogQuery query) async {
+  @override
+  Future<List<Product>> listAvailable(CatalogQuery query) async {
     final search = query.search.trim().toLowerCase();
     final products = _products.where((product) {
       final data = product.data;
@@ -106,9 +108,13 @@ final class CatalogPreviewRepository {
         .toList(growable: false);
   }
 
-  Product? find(String id) {
+  @override
+  Future<Product?> getById(String id) async {
     return _products.where((product) => product.id == id).firstOrNull;
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   static Product _example(
     String id,

@@ -4,6 +4,7 @@ import 'package:campus_market/features/auth/models/auth_user.dart';
 import 'package:campus_market/features/auth/viewmodels/account_view_model.dart';
 import 'package:campus_market/features/catalog/models/catalog_query.dart';
 import 'package:campus_market/features/map/views/pickup_location_picker.dart';
+import 'package:campus_market/features/map/viewmodels/place_search_view_model.dart';
 import 'package:campus_market/features/map/widgets/meeting_map.dart';
 import 'package:campus_market/features/products/models/product.dart';
 import 'package:campus_market/features/products/repositories/product_repository.dart';
@@ -142,6 +143,11 @@ void main() {
         ProviderScope(
           overrides: [
             mapTileFactoryProvider.overrideWithValue(TestMapTiles.new),
+            placeResultsProvider.overrideWith(
+              (ref, query) async => [
+                (location: libraryLocation, address: 'Cochabamba'),
+              ],
+            ),
             productRepositoryProvider.overrideWithValue(repository),
             accountSessionProvider.overrideWith(
               (ref) => Stream.value(const AuthUser(id: 'cuenta', email: '')),
@@ -157,6 +163,18 @@ void main() {
       await tester.tap(find.text('Reintentar'));
       await tester.pumpAndSettle();
       expect(find.text('Sin puntos de encuentro'), findsOneWidget);
+      await tester.tap(find.text('Buscar lugar o dirección'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Lugar o dirección'),
+        'Biblioteca',
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cochabamba'));
+      await tester.pumpAndSettle();
+      expect(find.text('Biblioteca'), findsOneWidget);
+      expect(find.text('Ver detalles'), findsNothing);
       router.go('/');
       await tester.pumpAndSettle();
       repository.rows = [fixture('a'), fixture('b')];

@@ -5,12 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../shared/models/pickup_location.dart';
+import '../views/place_search_dialog.dart';
 
-bool validCoordinates(double latitude, double longitude) =>
-    latitude.isFinite &&
-    latitude.abs() <= 90 &&
-    longitude.isFinite &&
-    longitude.abs() <= 180;
+const defaultMapCenter = LatLng(-17.39, -66.16);
 
 LatLng? pointOf(PickupLocation? location) =>
     location != null && validCoordinates(location.latitude, location.longitude)
@@ -29,12 +26,16 @@ class MeetingMap extends ConsumerStatefulWidget {
     required this.markers,
     this.fit,
     this.onPick,
+    this.searchable = false,
+    this.onPlaceSelected,
     super.key,
   });
   final LatLng center;
   final List<Marker> markers;
   final CameraFit? fit;
   final ValueChanged<LatLng>? onPick;
+  final bool searchable;
+  final ValueChanged<PickupLocation>? onPlaceSelected;
 
   @override
   ConsumerState<MeetingMap> createState() => _MeetingMapState();
@@ -44,6 +45,18 @@ class _MeetingMapState extends ConsumerState<MeetingMap> {
   final controller = MapController();
   late TileProvider tiles = ref.read(mapTileFactoryProvider)();
   bool tileError = false;
+  PickupLocation? searchedPlace;
+
+  Future<void> search() async {
+    final place = await showDialog<PickupLocation>(
+      context: context,
+      builder: (_) => PlaceSearchDialog(center: controller.camera.center),
+    );
+    if (!mounted || place == null) return;
+    controller.move(LatLng(place.latitude, place.longitude), 16);
+    if (widget.onPick == null) setState(() => searchedPlace = place);
+    widget.onPlaceSelected?.call(place);
+  }
 
   @override
   void dispose() {
@@ -60,7 +73,7 @@ class _MeetingMapState extends ConsumerState<MeetingMap> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final activeTiles = tiles;
-    return ClipRRect(
+    final map = ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: FlutterMap(
         mapController: controller,
@@ -91,7 +104,20 @@ class _MeetingMapState extends ConsumerState<MeetingMap> {
               }
             },
           ),
-          MarkerLayer(markers: widget.markers),
+          MarkerLayer(
+            markers: [
+              if (searchedPlace case final place?)
+                Marker(
+                  point: LatLng(place.latitude, place.longitude),
+                  child: Icon(
+                    Icons.trip_origin,
+                    semanticLabel: place.name,
+                    color: colors.secondary,
+                  ),
+                ),
+              ...widget.markers,
+            ],
+          ),
           Align(
             alignment: Alignment.topRight,
             child: Padding(
@@ -165,6 +191,29 @@ class _MeetingMapState extends ConsumerState<MeetingMap> {
           ),
         ],
       ),
+    );
+    if (!widget.searchable) return map;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            alignment: Alignment.centerLeft,
+            backgroundColor: colors.surface,
+            foregroundColor: colors.onSurface,
+            side: BorderSide(color: colors.outlineVariant),
+          ),
+          onPressed: search,
+          icon: Icon(Icons.search, color: colors.primary),
+          label: Text(
+            searchedPlace?.name ?? 'Buscar lugar o dirección',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Expanded(child: map),
+      ],
     );
   }
 }
