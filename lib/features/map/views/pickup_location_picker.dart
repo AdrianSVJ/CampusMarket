@@ -64,7 +64,7 @@ class PickupLocationPicker extends StatefulWidget {
 
 class _PickupLocationPickerState extends State<PickupLocationPicker> {
   late LatLng? point = pointOf(widget.initial);
-  late final center = point ?? const LatLng(-17.39, -66.16);
+  late final center = point ?? defaultMapCenter;
   late final name = TextEditingController(text: widget.initial?.name);
   final form = GlobalKey<FormState>();
   bool missingPoint = false;
@@ -108,16 +108,24 @@ class _PickupLocationPickerState extends State<PickupLocationPicker> {
             padding: const EdgeInsets.all(16),
             children: [
               const Text(
-                'Selecciona un lugar público, como la entrada de la universidad o una biblioteca.',
+                'Busca un lugar público o toca el mapa para marcarlo.',
               ),
               const SizedBox(height: 12),
               SizedBox(
-                height: (MediaQuery.sizeOf(context).height * .44).clamp(
-                  230,
-                  420,
+                height: (MediaQuery.sizeOf(context).height * .47).clamp(
+                  260,
+                  520,
                 ),
                 child: MeetingMap(
                   center: center,
+                  searchable: true,
+                  onPlaceSelected: (place) => setState(() {
+                    point = pointOf(place);
+                    missingPoint = false;
+                    name.text = String.fromCharCodes(
+                      place.name.runes.take(120),
+                    );
+                  }),
                   markers: [
                     if (point case final selected?)
                       Marker(

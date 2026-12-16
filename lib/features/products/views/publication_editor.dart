@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../contact/models/whatsapp_contact.dart';
+
 import '../../../app/router/app_routes.dart';
 import '../../../shared/models/pickup_location.dart';
 import '../../../shared/widgets/market_layout.dart';
@@ -184,7 +186,7 @@ class _EditorState extends ConsumerState<_Editor> {
       description: description.trim(),
       priceCentavos: priceInCentavos(price)!,
       condition: condition,
-      contactPhone: phone.trim(),
+      contactPhone: normalizePhone(phone)!,
       contactPhoneConsent: consent,
       pickupLocation: location!,
       clientRequestId: vm.requestId,
@@ -272,8 +274,9 @@ class _EditorState extends ConsumerState<_Editor> {
                       ),
                   ],
                   onChanged: (v) => setState(() => category = v),
-                  validator: (v) =>
-                      v == null ? 'Selecciona una categoría.' : null,
+                  validator: (v) => widget.categories.any((c) => c.id == v)
+                      ? null
+                      : 'Selecciona una categoría activa.',
                 ),
                 DropdownButtonFormField<ProductCondition>(
                   initialValue: condition,
@@ -288,16 +291,13 @@ class _EditorState extends ConsumerState<_Editor> {
                   initialValue: phone,
                   keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(
-                    labelText: 'WhatsApp con prefijo de país',
+                    labelText: 'WhatsApp (Bolivia o prefijo internacional)',
                   ),
                   onChanged: (v) => setState(() {
                     phone = v;
                     consent = false;
                   }),
-                  validator: (v) =>
-                      RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(v?.trim() ?? '')
-                      ? null
-                      : 'Usa el formato internacional, por ejemplo +59170000000.',
+                  validator: (v) => normalizePhone(v ?? '') != null ? null : 'Usa el formato internacional, por ejemplo +59170000000.',
                 ),
                 Material(
                   child: CheckboxListTile(

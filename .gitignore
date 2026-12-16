@@ -66,3 +66,4 @@ app.*.map.json
 /supabase/config.local.toml
 cloudinary.credentials.json
 cloudinary.local.json
+/.vercel/

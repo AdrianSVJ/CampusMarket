@@ -60,6 +60,18 @@ end $$;
 
 -- A verified image is simulated by the fixture owner, never by the app role.
 reset role;
+-- Archiving a category must prevent republishing an existing draft/listing.
+update public.categories set is_active = false where name = 'Libros';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', current_setting('campus_test.seller'), true);
+do $$ begin
+  begin
+    perform public.set_my_product_status(current_setting('campus_test.product')::uuid, 'available');
+    raise exception 'Archived category accepted for publication';
+  exception when check_violation then null; end;
+end $$;
+reset role;
+update public.categories set is_active = true where name = 'Libros';
 insert into public.product_images(product_id, cloudinary_public_id, secure_url, sort_order)
 values (current_setting('campus_test.product')::uuid, current_setting('campus_test.product'),
         'https://example.invalid/test.jpg', 0);

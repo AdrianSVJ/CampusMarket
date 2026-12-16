@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/config/repository_providers.dart';
+import '../../../core/config/data_revision.dart';
 import '../../../shared/models/repository_exception.dart';
 import '../../auth/viewmodels/account_view_model.dart';
 import '../models/product.dart';
@@ -113,6 +114,7 @@ class PublicationViewModel extends Notifier<PublicationState> {
     });
     if (operationRef.mounted) {
       operationRef.invalidate(myListingsProvider);
+      operationRef.read(productRevisionProvider.notifier).changed();
       state = (progress: null, error: result.error);
     }
     return !result.hasError;

@@ -72,6 +72,21 @@ void main() {
       await repository.remove(userId: userA, productId: productId);
     });
 
+    test('un refresco tardío no restaura un favorito eliminado ni cambia uno nuevo', () async {
+      await repository.save(snapshot());
+      await repository.remove(userId: userA, productId: productId);
+      await repository.refreshExisting(snapshot(price: 2600));
+      expect(await repository.watchByUser(userA).first, isEmpty);
+      await repository.save(
+        snapshot(at: firstSave.add(const Duration(seconds: 1))),
+      );
+      await repository.refreshExisting(snapshot(price: 2600));
+      expect(
+        (await repository.watchByUser(userA).first).single.priceCentavos,
+        1250,
+      );
+    });
+
     test('aísla usuarios y ordena por fecha y producto', () async {
       await Future.wait([
         repository.save(snapshot()),

@@ -31,7 +31,6 @@ class _ProductMapViewState extends ConsumerState<ProductMapView> {
     final result = id == null
         ? ref.watch(availableMapProductsProvider(page))
         : ref.watch(mapProductProvider(id)).whenData((p) => [?p]);
-    final demo = id != null && ref.watch(previewProductProvider(id)) != null;
     return MarketPage(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,7 +39,6 @@ class _ProductMapViewState extends ConsumerState<ProductMapView> {
             id == null ? 'Mapa de productos' : 'Mapa',
             style: Theme.of(context).textTheme.headlineMedium,
           ),
-          if (demo) const Text('Punto de encuentro de demostración'),
           const SizedBox(height: 12),
           result.when(
             loading: () => const MarketLoading(),
@@ -56,7 +54,7 @@ class _ProductMapViewState extends ConsumerState<ProductMapView> {
                     if (id == null) {
                       ref.invalidate(availableMapProductsProvider(page));
                     } else {
-                      ref.invalidate(mapProductProvider(id));
+                      ref.invalidate(productDetailProvider(id));
                     }
                   },
                   child: const Text('Reintentar'),
@@ -74,6 +72,12 @@ class _ProductMapViewState extends ConsumerState<ProductMapView> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (groups.isNotEmpty || id == null)
+                    _ProductMarkers(
+                      key: ValueKey((page, id)),
+                      groups: groups,
+                      single: id != null,
+                    ),
                   if (groups.isEmpty)
                     MarketFeedback(
                       icon: Icons.location_off_outlined,
@@ -83,12 +87,6 @@ class _ProductMapViewState extends ConsumerState<ProductMapView> {
                       message: id == null
                           ? 'No hay publicaciones con ubicación en esta página.'
                           : 'Esta publicación ya no tiene un punto de encuentro disponible.',
-                    )
-                  else
-                    _ProductMarkers(
-                      key: ValueKey((page, id)),
-                      groups: groups,
-                      single: id != null,
                     ),
                   if (id == null &&
                       (page > 0 || products.length == mapPageSize))
@@ -143,9 +141,11 @@ class _ProductMarkersState extends State<_ProductMarkers> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: (MediaQuery.sizeOf(context).height * .48).clamp(250, 500),
+          height: (MediaQuery.sizeOf(context).height * .56).clamp(300, 560),
           child: MeetingMap(
-            center: points.first,
+            center: points.firstOrNull ?? defaultMapCenter,
+            searchable: !widget.single,
+            onPlaceSelected: (_) => setState(() => selected = null),
             fit: points.length < 2
                 ? null
                 : CameraFit.coordinates(
@@ -177,9 +177,10 @@ class _ProductMarkersState extends State<_ProductMarkers> {
           ),
         ),
         const SizedBox(height: 12),
-        if (active == null || !groups.containsKey(active))
+        if (groups.isNotEmpty &&
+            (active == null || !groups.containsKey(active)))
           const Text('Selecciona un marcador para ver las publicaciones.')
-        else
+        else if (groups.containsKey(active))
           for (final p in groups[active]!)
             Card(
               child: Padding(
@@ -187,6 +188,15 @@ class _ProductMarkersState extends State<_ProductMarkers> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (p.images.isNotEmpty)
+                      Image.network(
+                        p.images.first.secureUrl.toString(),
+                        height: 100,
+                        width: 140,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            const Icon(Icons.broken_image_outlined),
+                      ),
                     Text(
                       p.data.title,
                       style: Theme.of(context).textTheme.titleMedium,

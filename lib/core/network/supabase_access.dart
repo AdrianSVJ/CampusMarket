@@ -6,14 +6,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../shared/models/repository_exception.dart';
 
 String requireUserId(SupabaseClient client) {
-  final id = client.auth.currentSession?.user.id;
-  if (id == null) {
+  final session = client.auth.currentSession;
+  if (session == null || session.isExpired) {
     throw const RepositoryException(
       RepositoryErrorCode.unauthenticated,
       'Inicia sesión para continuar.',
     );
   }
-  return id;
+  return session.user.id;
 }
 
 RepositoryException repositoryError(Object error) {

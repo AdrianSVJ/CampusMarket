@@ -3,31 +3,36 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router/app_routes.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/market_controls.dart';
 import '../../../shared/widgets/market_feedback.dart';
 import '../../../shared/widgets/market_layout.dart';
-import '../../map/viewmodels/product_map_view_model.dart';
+import '../../auth/viewmodels/account_view_model.dart';
+import '../../contact/models/whatsapp_contact.dart';
+import '../../contact/views/contact_button.dart';
+import '../../favorites/widgets/favorite_button.dart';
+
+import 'package:flutter_map/flutter_map.dart' show Marker;
+
+import '../../map/widgets/meeting_map.dart';
+import '../../products/models/product.dart';
 import '../viewmodels/catalog_view_model.dart';
 import '../widgets/catalog_labels.dart';
 import '../widgets/product_card.dart';
 
 class ProductDetailView extends ConsumerWidget {
   const ProductDetailView({required this.productId, super.key});
-
   final String productId;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final provider = mapProductProvider(productId);
+    final provider = productDetailProvider(productId);
     final result = ref.watch(provider);
+    // Never retain protected data while the account or publication is reloaded.
     if (result.isLoading) return const MarketLoading();
     if (result.hasError) {
       return MarketPage(
         child: MarketFeedback(
           icon: Icons.error_outline,
           title: 'No se pudo abrir el producto',
-          message: 'Vuelve a intentar cargar la publicación.',
+          message: accountError(result.error),
           actions: [
             OutlinedButton(
               onPressed: () => ref.invalidate(provider),
@@ -38,107 +43,183 @@ class ProductDetailView extends ConsumerWidget {
       );
     }
     final product = result.asData?.value;
-    final demo = ref.watch(previewProductProvider(productId)) != null;
     if (product == null) {
       return MarketPage(
         child: MarketFeedback(
           icon: Icons.inventory_2_outlined,
           title: 'Producto no disponible',
-          message: 'La publicación no está disponible.',
+          message: 'La publicación se vendió, se retiró o ya no existe.',
           actions: [
-            MarketButton(
-              label: 'Ir al catálogo',
+            TextButton(
               onPressed: () => context.goNamed(AppRoute.catalog.name),
+              child: const Text('Ir al catálogo'),
             ),
           ],
         ),
       );
     }
     final theme = Theme.of(context);
-    final category = !demo
-        ? null
-        : ref
-              .watch(catalogCategoriesProvider)
-              .where((category) => category.id == product.data.categoryId)
-              .firstOrNull;
-    final parameters = {'productId': productId};
+    final seller = ref.watch(productSellerProvider(productId));
+    final category = ref.watch(
+      productCategoryProvider(product.data.categoryId),
+    );
+    final own =
+        ref.watch(accountSessionProvider).asData?.value?.id == product.sellerId;
+    final available = product.status == ProductStatus.available;
+    final point = pointOf(product.data.pickupLocation);
+    final contact = WhatsAppContact.forProduct(product);
     final info = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 16,
       children: [
-        if (demo) const DemoNotice(),
-        const SizedBox(height: AppSpace.regular),
         Text(product.data.title, style: theme.textTheme.headlineMedium),
-        const SizedBox(height: AppSpace.small),
         Text(
           formatPrice(product.data.priceCentavos),
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: theme.colorScheme.primary,
-          ),
+          style: theme.textTheme.headlineSmall,
         ),
-        const SizedBox(height: AppSpace.medium),
         Wrap(
+          spacing: 12,
           crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSpace.small,
-          runSpacing: AppSpace.small,
           children: [
             ConditionTag(product.data.condition),
-            if (category != null) Text(category.name),
+            Text(category.asData?.value?.name ?? 'Categoría no disponible'),
+            Text(switch (product.status) {
+              ProductStatus.available => 'Disponible',
+              ProductStatus.sold => 'Vendido',
+              ProductStatus.inactive => 'Inactivo',
+            }),
+            if (available) FavoriteButton(product: product),
           ],
         ),
-        const SizedBox(height: AppSpace.large),
         Text('Descripción', style: theme.textTheme.titleMedium),
-        const SizedBox(height: AppSpace.xSmall),
-        Text(product.data.description, style: theme.textTheme.bodyLarge),
-        const SizedBox(height: AppSpace.large),
+        Text(product.data.description),
+        Text('Vendedor', style: theme.textTheme.titleMedium),
+        seller.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (_, _) => TextButton(
+            onPressed: () => ref.invalidate(productSellerProvider(productId)),
+            child: const Text('Reintentar información del vendedor'),
+          ),
+          data: (s) => Text(
+            s == null
+                ? 'Información no disponible.'
+                : '${s.fullName}\n${s.university}',
+          ),
+        ),
+        Text('Punto público: ${product.data.pickupLocation.name}'),
         Wrap(
-          spacing: AppSpace.small,
-          runSpacing: AppSpace.small,
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            MarketButton(
-              label: 'Ver punto de encuentro',
-              icon: Icons.place_outlined,
-              onPressed: () => context.goNamed(
-                AppRoute.productMap.name,
-                pathParameters: parameters,
-              ),
-            ),
-            if (demo)
-              MarketButton(
-                label: 'Vista de edición',
-                outlined: true,
-                onPressed: () => context.goNamed(
-                  AppRoute.editProduct.name,
-                  pathParameters: parameters,
+            if (contact != null && !own) ContactButton(contact: contact),
+            if (available)
+              OutlinedButton.icon(
+                onPressed: () => context.pushNamed(
+                  AppRoute.productMap.name,
+                  pathParameters: {'productId': productId},
                 ),
+                icon: const Icon(Icons.place_outlined),
+                label: const Text('Ver punto de encuentro'),
               ),
+            if (own)
+              OutlinedButton(
+                onPressed: () => context.pushNamed(
+                  AppRoute.editProduct.name,
+                  pathParameters: {'productId': productId},
+                ),
+                child: const Text('Editar publicación'),
+              ),
+            TextButton(
+              onPressed: () => ref.invalidate(provider),
+              child: const Text('Actualizar'),
+            ),
           ],
         ),
+        if (!available)
+          const Text('Esta publicación no está disponible para contactar.'),
       ],
     );
-    final illustration = ProductIllustration(product: product);
     return MarketPage(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth >= 720) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: illustration),
-                const SizedBox(width: AppSpace.xLarge),
-                Expanded(child: info),
-              ],
-            );
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              illustration,
-              const SizedBox(height: AppSpace.large),
-              info,
-            ],
-          );
-        },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LayoutBuilder(
+            builder: (context, size) => size.maxWidth >= 720
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: _Gallery(product)),
+                      const SizedBox(width: 24),
+                      Expanded(child: info),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Gallery(product),
+                      const SizedBox(height: 24),
+                      info,
+                    ],
+                  ),
+          ),
+          if (available && point != null) ...[
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 265,
+              child: MeetingMap(
+                key: ValueKey(point),
+                center: point,
+                markers: [
+                  Marker(
+                    point: point,
+                    alignment: Alignment.topCenter,
+                    width: 42,
+                    height: 42,
+                    child: Icon(
+                      Icons.location_on,
+                      size: 42,
+                      color: theme.colorScheme.primary,
+                      semanticLabel: product.data.pickupLocation.name,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
+    );
+  }
+}
+
+class _Gallery extends StatelessWidget {
+  const _Gallery(this.product);
+  final Product product;
+  @override
+  Widget build(BuildContext context) {
+    if (product.images.isEmpty) return ProductIllustration(product: product);
+    return Column(
+      spacing: 12,
+      children: [
+        for (final image in product.images)
+          AspectRatio(
+            aspectRatio: 4 / 3,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.network(
+                image.secureUrl.toString(),
+                fit: BoxFit.contain,
+                semanticLabel:
+                    '${product.data.title}, foto ${image.sortOrder + 1}',
+                loadingBuilder: (_, child, progress) => progress == null
+                    ? child
+                    : const Center(child: CircularProgressIndicator()),
+                errorBuilder: (_, _, _) =>
+                    const Center(child: Text('Fotografía no disponible')),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

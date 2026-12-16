@@ -1,4 +1,4 @@
-# Arquitectura inicial
+# Arquitectura de CampusMarket
 
 ```text
 lib/
@@ -12,17 +12,18 @@ lib/
     catalog/              consulta y categorías
     products/             publicaciones, imágenes y contratos
     favorites/            instantáneas y contrato local
-    map/                  espacio para mapa y selector
+    map/                  mapas, marcadores y selector
+    contact/              contacto por WhatsApp y copia alternativa
     settings/             espacio para ajustes futuros
 supabase/
-  migrations/             esquema SQL inicial revisable
-  functions/              diseño de funciones de servidor
-test/                     prueba de arranque y rutas
+  migrations/             esquema, permisos, imágenes y categorías
+  functions/              product-media para carga y limpieza
+test/                     pruebas de lógica, widgets, cuentas y persistencia
 ```
 
-La View dibuja y remite eventos al ViewModel. El ViewModel valida entradas, gestiona carga/éxito/error con Riverpod y llama al Repository. El Repository separa la interfaz del adaptador Supabase, Drift o Cloudinary. La raíz instala `ProviderScope`. Cuando haya adaptadores, los providers expondrán los contratos y permitirán sustituirlos con `overrides` en pruebas.
+La View dibuja y remite eventos al ViewModel. El ViewModel valida entradas, gestiona carga/éxito/error con Riverpod y llama al Repository. El Repository separa la interfaz del adaptador Supabase, Drift o Cloudinary. La raíz instala `ProviderScope`. Los providers exponen contratos y permiten sustituir adaptadores con `overrides` en pruebas.
 
-La estructura inicial comparte un tema Material 3 y navegación responsive. El catálogo usa un ViewModel de Riverpod para gestionar la búsqueda y los filtros, y un repositorio de demostración que usa los tipos existentes. [Interfaz y navegación](07_interfaz.md)
+La aplicación comparte un tema Material 3 y navegación responsive. El catálogo usa `CatalogViewModel` para búsqueda con debounce, filtros, orden y página. Sus providers consultan `ProductRepository` y `CategoryRepository`, implementados por Supabase. Los datos de prueba residen exclusivamente en `test/support/`. [Interfaz y navegación](07_interfaz.md)
 
 El código compartido usa valores compatibles con Web. Las imágenes viajan como bytes obtenidos de `XFile`, y el modelo de mapa usa coordenadas primitivas. El adaptador del mapa convierte entre `PickupLocation` y `LatLng`.
 
@@ -36,4 +37,22 @@ El código compartido usa valores compatibles con Web. Las imágenes viajan como
 | OSM y coordenadas | `flutter_map`, `latlong2` |
 | Fotos, HTTP y WhatsApp | `image_picker`, `http`, `url_launcher` |
 
-Las versiones resueltas están en `pubspec.lock`. Material se importa desde el paquete separado que usa la plantilla de Flutter 3.50. Para la Tarea 2, [Base de datos](05_base_datos.md) documenta la preparación de Drift y [Contratos](06_contrato_integracion.md) las interfaces.
+Las versiones resueltas están en `pubspec.lock`. Material se importa desde el paquete separado que usa la plantilla de Flutter 3.50. [Base de datos](05_base_datos.md) documenta la preparación de Drift y [Contratos](06_contrato_integracion.md) las interfaces.
+
+## Flujo integrado
+
+```mermaid
+flowchart LR
+  View[Views en español] --> VM[ViewModels Riverpod]
+  VM --> Contracts[Contratos Dart]
+  Contracts --> Supabase[Supabase Auth y PostgreSQL con RLS]
+  Contracts --> Drift[SQLite local con Drift]
+  Contracts --> Edge[Edge Function product-media]
+  Edge --> Cloudinary[Cloudinary]
+  View --> Map[OSM: punto público]
+  View --> Contact[WhatsApp: enlace autorizado]
+```
+
+`productRevisionProvider` invalida catálogo, recientes, detalles y mapa después de mutaciones, incluso si una carga quedó incompleta. Las lecturas remotas observan la sesión. `FavoritesViewModel.refresh()` conserva las filas cuando falla la red y comprueba nuevamente la cuenta antes de escribir respuestas tardías.
+
+Los modelos no importan SDK de Supabase, Cloudinary ni mapas. Las Views reciben el resultado asíncrono, muestran estados y delegan las operaciones. `WhatsAppContact` valida y construye el enlace; `ContactButton` usa el servicio de plataforma y ofrece copia si falla la apertura. `PublicationEditor` conserva su contrato de selección y los bytes de fotos para reintentar.

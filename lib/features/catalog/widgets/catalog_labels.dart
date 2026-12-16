@@ -70,18 +70,3 @@ class ConditionTag extends StatelessWidget {
     );
   }
 }
-
-class DemoNotice extends StatelessWidget {
-  const DemoNotice({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Text(
-      'Datos de demostración',
-      style: theme.textTheme.labelLarge?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
-    );
-  }
-}

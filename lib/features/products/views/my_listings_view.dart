@@ -135,6 +135,13 @@ class _ListingCard extends ConsumerWidget {
                   TextButton(
                     onPressed: state.isLoading
                         ? null
+                        : () => vm.changeStatus(ProductStatus.inactive),
+                    child: const Text('Desactivar'),
+                  ),
+                if (product.status == ProductStatus.available)
+                  TextButton(
+                    onPressed: state.isLoading
+                        ? null
                         : () => vm.changeStatus(ProductStatus.sold),
                     child: const Text('Marcar vendido'),
                   ),

@@ -1,10 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../viewmodels/catalog_view_model.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../products/models/product.dart';
+import '../../favorites/widgets/favorite_button.dart';
 import 'catalog_labels.dart';
 
-class ProductCard extends StatelessWidget {
+class ProductCard extends ConsumerWidget {
   const ProductCard({
     required this.product,
     required this.onPressed,
@@ -15,7 +19,13 @@ class ProductCard extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final category = ref
+        .watch(catalogCategoriesProvider)
+        .asData
+        ?.value
+        .where((c) => c.id == product.data.categoryId)
+        .firstOrNull;
     final theme = Theme.of(context);
     return Card(
       child: InkWell(
@@ -23,28 +33,50 @@ class ProductCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.small,
-                AppSpace.small,
-                AppSpace.small,
-                0,
-              ),
-              child: ProductIllustration(product: product),
+            Stack(
+              children: [
+                ProductIllustration(product: product),
+                Positioned(
+                  right: 6,
+                  top: 6,
+                  child: Material(
+                    color: theme.colorScheme.surface,
+                    shape: const CircleBorder(),
+                    child: FavoriteButton(product: product),
+                  ),
+                ),
+                Positioned(
+                  left: AppSpace.small,
+                  bottom: AppSpace.small,
+                  child: ConditionTag(product.data.condition),
+                ),
+              ],
             ),
             Padding(
               padding: const EdgeInsets.all(AppSpace.medium),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ConditionTag(product.data.condition),
-                  const SizedBox(height: AppSpace.small),
-                  Text(product.data.title, style: theme.textTheme.titleMedium),
+                  if (category != null)
+                    Text(
+                      category.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  Text(
+                    product.data.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
                   const SizedBox(height: AppSpace.xSmall),
                   Text(
                     formatPrice(product.data.priceCentavos),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: theme.colorScheme.primary,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: theme.colorScheme.onPrimaryContainer,
                     ),
                   ),
                 ],
@@ -65,6 +97,24 @@ class ProductIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    if (product.images.isNotEmpty) {
+      return AspectRatio(
+        aspectRatio: 1.65,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppSpace.medium),
+          child: Image.network(
+            product.images.first.secureUrl.toString(),
+            fit: BoxFit.cover,
+            semanticLabel: product.data.title,
+            loadingBuilder: (_, child, progress) => progress == null
+                ? child
+                : const Center(child: CircularProgressIndicator()),
+            errorBuilder: (_, _, _) =>
+                const Center(child: Icon(Icons.broken_image_outlined)),
+          ),
+        ),
+      );
+    }
     final (icon, background, foreground) = switch (product.data.categoryId) {
       1 => (
         Icons.devices_other_outlined,
